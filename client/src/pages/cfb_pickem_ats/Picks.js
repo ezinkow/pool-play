@@ -95,13 +95,9 @@ export default function CfbPickemAtsPicks() {
             return;
         }
 
-        const mustPickGameIds = new Set(games.filter(g => g.must_pick).map(g => g.id));
-        const isTargetMustPick = mustPickGameIds.has(Number(gameId));
-        const maxStandardPicks = 15 - totalMustPicks;
-
         setPicks(prev => {
             const currentPickedTeam = prev[gameId]?.picked_team;
-
+            
             // If unpicking, always allow
             if (currentPickedTeam === team) {
                 const copy = { ...prev };
@@ -112,21 +108,9 @@ export default function CfbPickemAtsPicks() {
             const currentSelectedEntries = Object.values(prev).filter(p => p.picked_team);
             const totalCount = currentSelectedEntries.length;
 
-            // Count ONLY currently picked standard (non-must-pick) games
-            const standardCount = Object.entries(prev).filter(([id, p]) => {
-                if (!p.picked_team) return false;
-                if (Number(id) === Number(gameId)) return false; // ignore current toggle
-                return !mustPickGameIds.has(Number(id));
-            }).length;
-
-            // If it's a standard game and they've already hit the max allowed standard picks, block it
-            if (!isTargetMustPick && standardCount >= maxStandardPicks) {
-                toast.error(`You can only select a maximum of ${maxStandardPicks} standard games (reserving ${totalMustPicks} slots for Must-Picks)!`);
-                return prev;
-            }
-
+            // Enforce hard cap of 15 total picks regardless of game type during selection
             if (!currentPickedTeam && totalCount >= 15) {
-                toast.error("You can only select a maximum of 15 games!");
+                toast.error("You can only select a maximum of 15 games total!");
                 return prev;
             }
 
@@ -244,9 +228,10 @@ export default function CfbPickemAtsPicks() {
             return;
         }
 
-        // Changed from a hard block to a warning notification so users can submit partial/missing must-picks if desired
+        // STRICT VALIDATION ON SAVE: Block submission if all mandatory must-picks are not included
         if (completedMustPicks < totalMustPicks) {
-            toast("Note: Submitting with incomplete must-picks!", { icon: '⚠️' });
+            toast.error(`You must select all ${totalMustPicks} must-pick games before submitting! (Currently selected: ${completedMustPicks}/${totalMustPicks})`);
+            return;
         }
 
         if (totalSelectedCount < 15 && bestBetCount < 3) {
@@ -499,7 +484,7 @@ export default function CfbPickemAtsPicks() {
                             const hasStarted = isLocked || (game.home_score !== null && game.home_score !== undefined) || (game.away_score !== null && game.away_score !== undefined);
                             const rawStatus = (game.status || "").toUpperCase();
                             const liveStatusText = game.live_status || game.status_detail || (rawStatus.includes("FINAL") || rawStatus.includes("COMPLETED") ? "Final" : (hasStarted ? "In Progress" : ""));
-
+                            
                             const displayDateStr = game.game_date ? new Date(game.game_date).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).toUpperCase() : "TBD";
 
                             const gameHeaderLabel = hasStarted
@@ -793,7 +778,7 @@ export default function CfbPickemAtsPicks() {
                                 textAlign: "center",
                                 marginBottom: 10
                             }}>
-                                ⚠️ Note: You have completed {completedMustPicks} of {totalMustPicks} must-pick matchups.
+                                ⚠️ Note: You must include all {totalMustPicks} must-pick games before saving! ({completedMustPicks}/{totalMustPicks} selected)
                             </div>
                         )}
                         <button
