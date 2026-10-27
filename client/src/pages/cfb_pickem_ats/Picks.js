@@ -36,7 +36,6 @@ export default function CfbPickemAtsPicks() {
                     if (res.data.title) {
                         setPoolTitle(res.data.title);
                     }
-                    // Automatically default to the current active week returned by settings if available
                     if (res.data.current_week) {
                         setCurrentWeek(Number(res.data.current_week));
                     } else {
@@ -76,11 +75,22 @@ export default function CfbPickemAtsPicks() {
 
     const availableGames = games;
 
+    // Precise lock check: Only lock if past kickoff time or explicitly finished/live
+    const checkIsLocked = (game) => {
+        if (!game) return false;
+        const now = new Date().getTime();
+        const kickoffTime = game.game_date ? new Date(game.game_date).getTime() : 0;
+        
+        const isPastKickoff = kickoffTime > 0 && now >= kickoffTime;
+        const rawStatus = (game.status || "").toUpperCase();
+        const isFinal = rawStatus.includes("FINAL") || rawStatus.includes("COMPLETED") || rawStatus.includes("STATUS_FINAL");
+        const isLive = rawStatus.includes("HALF") || rawStatus.includes("PROGRESS") || rawStatus.includes("LIVE") || rawStatus.includes("IN_PROGRESS");
+
+        return isPastKickoff || isFinal || isLive;
+    };
+
     // Check if every game in the week has already started
-    const allGamesStarted = games.length > 0 && games.every(game => {
-        if (!game.game_date) return false;
-        return new Date().getTime() >= new Date(game.game_date).getTime();
-    });
+    const allGamesStarted = games.length > 0 && games.every(game => checkIsLocked(game));
 
     const totalSelectedCount = Object.values(picks).filter(p => p.picked_team).length;
     const bestBetCount = Object.values(picks).filter(p => p.is_best_bet).length;
@@ -90,10 +100,15 @@ export default function CfbPickemAtsPicks() {
     const completedMustPicks = mustPickGames.filter(g => picks[g.id]?.picked_team).length;
 
     const handleTeamPick = (gameId, team, gameDate) => {
-        if (gameDate && new Date() >= new Date(gameDate)) {
+        const targetGame = games.find(g => Number(g.id) === Number(gameId));
+        if (checkIsLocked(targetGame)) {
             toast.error("This game has already started. Pick is locked.");
             return;
         }
+
+        const mustPickGameIds = new Set(games.filter(g => g.must_pick).map(g => Number(g.id)));
+        const isTargetMustPick = mustPickGameIds.has(Number(gameId));
+        const maxStandardPicks = 15 - totalMustPicks;
 
         setPicks(prev => {
             const currentPickedTeam = prev[gameId]?.picked_team;
@@ -108,9 +123,20 @@ export default function CfbPickemAtsPicks() {
             const currentSelectedEntries = Object.values(prev).filter(p => p.picked_team);
             const totalCount = currentSelectedEntries.length;
 
-            // Enforce hard cap of 15 total picks regardless of game type during selection
+            // Count ONLY currently picked standard (non-must-pick) games
+            const standardCount = Object.entries(prev).filter(([id, p]) => {
+                if (!p.picked_team) return false;
+                if (Number(id) === Number(gameId)) return false;
+                return !mustPickGameIds.has(Number(id));
+            }).length;
+
+            if (!isTargetMustPick && standardCount >= maxStandardPicks) {
+                toast.error(`You can only select a maximum of ${maxStandardPicks} standard games (reserving ${totalMustPicks} slots for Must-Picks)!`);
+                return prev;
+            }
+
             if (!currentPickedTeam && totalCount >= 15) {
-                toast.error("You can only select a maximum of 15 games total!");
+                toast.error("You can only select a maximum of 15 games!");
                 return prev;
             }
 
@@ -126,7 +152,8 @@ export default function CfbPickemAtsPicks() {
     };
 
     const handleBestBetToggle = (gameId, gameDate) => {
-        if (gameDate && new Date() >= new Date(gameDate)) {
+        const targetGame = games.find(g => Number(g.id) === Number(gameId));
+        if (checkIsLocked(targetGame)) {
             toast.error("This game has already started.");
             return;
         }
@@ -158,7 +185,7 @@ export default function CfbPickemAtsPicks() {
                 const copy = { ...prev };
                 Object.keys(copy).forEach(gameId => {
                     const gameObj = availableGames.find(g => Number(g.id) === Number(gameId));
-                    const isGameStarted = gameObj && gameObj.game_date && new Date() >= new Date(gameObj.game_date);
+                    const isGameStarted = checkIsLocked(gameObj);
 
                     if (activeGameIds.has(Number(gameId)) && !isGameStarted) {
                         delete copy[gameId];
@@ -171,18 +198,11 @@ export default function CfbPickemAtsPicks() {
     };
 
     const sortedGames = [...availableGames].sort((a, b) => {
-        const now = Date.now();
         const dateA = a.game_date ? new Date(a.game_date).getTime() : 0;
         const dateB = b.game_date ? new Date(b.game_date).getTime() : 0;
 
-        const rawStatusA = (a.status || "").toUpperCase();
-        const rawStatusB = (b.status || "").toUpperCase();
-
-        const isLiveA = rawStatusA.includes("HALF") || rawStatusA.includes("PROGRESS") || rawStatusA.includes("LIVE");
-        const isLiveB = rawStatusB.includes("HALF") || rawStatusB.includes("PROGRESS") || rawStatusB.includes("LIVE");
-
-        const isStartedA = dateA <= now || isLiveA || rawStatusA.includes("FINAL") || rawStatusA.includes("COMPLETED");
-        const isStartedB = dateB <= now || isLiveB || rawStatusB.includes("FINAL") || rawStatusB.includes("COMPLETED");
+        const isStartedA = checkIsLocked(a);
+        const isStartedB = checkIsLocked(b);
 
         // 1. Unstarted games come first, started/live/finished games go to the bottom
         if (!isStartedA && isStartedB) return -1;
@@ -228,10 +248,8 @@ export default function CfbPickemAtsPicks() {
             return;
         }
 
-        // STRICT VALIDATION ON SAVE: Block submission if all mandatory must-picks are not included
         if (completedMustPicks < totalMustPicks) {
-            toast.error(`You must select all ${totalMustPicks} must-pick games before submitting! (Currently selected: ${completedMustPicks}/${totalMustPicks})`);
-            return;
+            toast("Note: Submitting with incomplete must-picks!", { icon: '⚠️' });
         }
 
         if (totalSelectedCount < 15 && bestBetCount < 3) {
@@ -243,13 +261,12 @@ export default function CfbPickemAtsPicks() {
         }
 
         const activeGameIds = new Set(availableGames.map(g => String(g.id)));
-        const now = new Date();
 
         const formattedPicks = Object.keys(picks)
             .filter(gameId => {
                 if (!activeGameIds.has(String(gameId))) return false;
                 const gameObj = availableGames.find(g => String(g.id) === String(gameId));
-                if (gameObj && gameObj.game_date && now >= new Date(gameObj.game_date)) {
+                if (gameObj && checkIsLocked(gameObj)) {
                     return false;
                 }
                 return true;
@@ -449,7 +466,7 @@ export default function CfbPickemAtsPicks() {
                 ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                         {sortedGames.map((game, index) => {
-                            const isLocked = game.game_date && new Date() >= new Date(game.game_date);
+                            const isLocked = checkIsLocked(game);
                             const userPick = picks[game.id] || {};
                             const isBestBet = userPick.is_best_bet;
                             const isMustPick = game.must_pick;
@@ -484,7 +501,7 @@ export default function CfbPickemAtsPicks() {
                             const hasStarted = isLocked || (game.home_score !== null && game.home_score !== undefined) || (game.away_score !== null && game.away_score !== undefined);
                             const rawStatus = (game.status || "").toUpperCase();
                             const liveStatusText = game.live_status || game.status_detail || (rawStatus.includes("FINAL") || rawStatus.includes("COMPLETED") ? "Final" : (hasStarted ? "In Progress" : ""));
-                            
+
                             const displayDateStr = game.game_date ? new Date(game.game_date).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).toUpperCase() : "TBD";
 
                             const gameHeaderLabel = hasStarted
@@ -778,7 +795,7 @@ export default function CfbPickemAtsPicks() {
                                 textAlign: "center",
                                 marginBottom: 10
                             }}>
-                                ⚠️ Note: You must include all {totalMustPicks} must-pick games before saving! ({completedMustPicks}/{totalMustPicks} selected)
+                                ⚠️ Note: You have completed {completedMustPicks} of {totalMustPicks} must-pick matchups.
                             </div>
                         )}
                         <button
