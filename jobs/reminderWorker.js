@@ -21,7 +21,19 @@ function startReminderCron() {
             console.log(`[Reminder Worker] Found ${pendingReminders.length} pending reminders to send.`);
 
             for (const reminder of pendingReminders) {
-                await sendEmail(reminder.email, reminder.subject, reminder.message);
+                let userName = "Participant";
+                
+                // Safely try to find the user using your correct model reference (db.Users or db.User)
+                if (reminder.user_id && (db.Users || db.User)) {
+                    const User = db.Users || db.User;
+                    const user = await User.findByPk(reminder.user_id);
+                    if (user && user.name) {
+                        userName = user.name;
+                    }
+                }
+
+                // Send the styled email with their name
+                await sendEmail(reminder.email, reminder.subject, reminder.message, userName);
 
                 // Mark as sent so it never triggers a duplicate email
                 reminder.sent = true;

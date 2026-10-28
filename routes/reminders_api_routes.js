@@ -69,7 +69,7 @@ module.exports = function (app) {
             let sentCount = 0;
             for (const row of results) {
                 if (row.email) {
-                    await sendEmail(row.email, subject, message);
+                    await sendEmail(row.email, subject, message, row.name);
                     sentCount++;
                 }
             }
