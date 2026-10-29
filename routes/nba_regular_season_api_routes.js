@@ -24,7 +24,7 @@ module.exports = function (app) {
             }
 
             // Otherwise, fetch all games for the requested week (used by Pick'em)
-            const targetWeek = parseInt(week) || 1;
+            const targetWeek = parseInt(week);
             const games = await NbaRegularSeasonGames.findAll({
                 where: { week: targetWeek },
                 order: [["game_date", "ASC"]]

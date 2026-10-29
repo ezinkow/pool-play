@@ -6,43 +6,26 @@ const db = require("../../models");
  */
 function getCurrentAndNextNbaWeeks() {
     const now = new Date();
-    const weeks = [];
 
-    weeks.push({
-        week: 1,
-        start: new Date("2026-09-18T00:00:00"),
-        end: new Date("2026-10-25T23:59:59")
-    });
+    // Set this to your actual NBA season start date (e.g., Opening Week Monday or Tuesday)
+    const seasonStart = new Date("2026-10-19T00:00:00");
 
-    let currentMonday = new Date("2026-10-26T00:00:00");
-    for (let w = 2; w <= 26; w++) {
-        const weekStart = new Date(currentMonday);
-        const weekEnd = new Date(currentMonday);
-        weekEnd.setDate(weekEnd.getDate() + 6);
-        weekEnd.setHours(23, 59, 59, 999);
+    // Calculate how many days have passed since the season started
+    const diffTime = now.getTime() - seasonStart.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
-        weeks.push({
-            week: w,
-            start: weekStart,
-            end: weekEnd
-        });
+    // If it's before the season starts, default to Week 1
+    if (diffDays < 0) return 1;
 
-        currentMonday.setDate(currentMonday.getDate() + 7);
-    }
+    // Each week is 7 days
+    const currentWeek = Math.floor(diffDays / 7) + 1;
 
-    let activeIndex = 0;
-    for (let i = weeks.length - 1; i >= 0; i--) {
-        if (now >= weeks[i].start) {
-            activeIndex = i;
-            break;
-        }
-    }
-    return weeks[activeIndex].week;
+    // Cap it at a max of 26 weeks just to be safe
+    return Math.min(Math.max(currentWeek, 1), 26);
 }
 
 function getWeekendDatesForNbaWeek(weekNumber) {
     const weekendDates = [];
-
     if (weekNumber === 1) {
         let curr = new Date("2026-09-18T00:00:00");
         const endRange = new Date("2026-10-25T23:59:59");
@@ -486,7 +469,7 @@ async function syncNbaSeason() {
     }
 
     await evaluateSurvivorResults();
-    await syncTeamRecords(); // 👈 Update records after syncing season data
+    await syncTeamRecords();
 }
 
 module.exports = syncNbaSeason;

@@ -8,10 +8,11 @@ import SurvivorSelectionBanner from "../../components/picks/SurvivorSelectionBan
 import NbaSurvivorScheduleTable from "../../components/picks/NbaSurvivorScheduleTable";
 import PoolEmoji from "../../components/PoolEmoji";
 
-const NBA_BLUE = "#013369";
+const BLUE = "#013369";
 
 export default function NbaSurvivorPicks() {
     const { user, loading: authLoading } = useAuth();
+    // 1. Initialize with safe fallback numbers (1) instead of undefined/null
     const [currentWeek, setCurrentWeek] = useState(1);
     const [maxAvailableWeek, setMaxAvailableWeek] = useState(1);
     const [games, setGames] = useState([]);
@@ -22,18 +23,24 @@ export default function NbaSurvivorPicks() {
 
     const token = localStorage.getItem("token");
 
+    // 2. Fetch team colors and current active pool settings on mount
     useEffect(() => {
         if (!token) return;
-        axios.get("/api/nba_teams", {
-            headers: { Authorization: `Bearer ${token}` }
-        })
-            .then(res => {
+
+        async function initPool() {
+            try {
+                const [teamsRes, settingsRes] = await Promise.all([
+                    axios.get("/api/nba_teams", { headers: { Authorization: `Bearer ${token}` } }),
+                    axios.get("/api/nba_survivor/settings", { headers: { Authorization: `Bearer ${token}` } })
+                ]);
+
+                // Map team colors
                 const map = {};
-                (res.data || []).forEach(t => {
+                (teamsRes.data || []).forEach(t => {
                     const nameKey = t.name || t.team_name || t.full_name;
                     if (nameKey) {
                         map[nameKey] = {
-                            primaryColor: t.primary_color || t.color || t.primary || NBA_BLUE,
+                            primaryColor: t.primary_color || t.color || t.primary || BLUE,
                             secondaryColor: t.secondary_color || t.secondaryColor || t.alt_color || "#cbd5e1",
                             logo: t.logo || t.team_logo || t.logo_url,
                             record: t.record || ""
@@ -41,12 +48,21 @@ export default function NbaSurvivorPicks() {
                     }
                 });
                 setTeamColors(map);
-            })
-            .catch(err => console.error("Failed to load NBA team colors", err));
+
+                // Set active week from backend settings dynamically
+                const activeWk = settingsRes.data?.current_week || 1;
+                setCurrentWeek(activeWk);
+                setMaxAvailableWeek(activeWk);
+            } catch (err) {
+                console.error("Failed to initialize pool settings", err);
+            }
+        }
+
+        initPool();
     }, [token]);
 
     const loadSurvivorData = (weekToFetch) => {
-        if (!user) return;
+        if (!user || !weekToFetch) return;
         setLoading(true);
         axios.get("/api/nba_survivor/picks", {
             params: { week: weekToFetch },
@@ -54,14 +70,14 @@ export default function NbaSurvivorPicks() {
         })
             .then(res => {
                 const data = res.data || {};
+                console.log(data)
                 setGames(data.games || []);
                 setUserPicks(data.userPicks || {});
                 setUsedTeams(data.usedTeams || []);
 
-                const activeWk = data.currentWeek || weekToFetch;
+                const activeWk = data.week || weekToFetch;
                 if (activeWk >= maxAvailableWeek) {
                     setMaxAvailableWeek(activeWk);
-                    setCurrentWeek(activeWk);
                 }
             })
             .catch(err => {
@@ -72,10 +88,11 @@ export default function NbaSurvivorPicks() {
             .finally(() => setLoading(false));
     };
 
+    // 3. Trigger data fetch whenever currentWeek changes
     useEffect(() => {
-        if (!user) return;
+        if (!user || !currentWeek) return;
         loadSurvivorData(currentWeek);
-    }, [user]);
+    }, [user, currentWeek]);
 
     const handleWeekChange = (targetWeek) => {
         if (targetWeek > maxAvailableWeek) {
@@ -83,7 +100,6 @@ export default function NbaSurvivorPicks() {
             return;
         }
         setCurrentWeek(targetWeek);
-        loadSurvivorData(targetWeek);
     };
 
     const handleTeamSelect = async (teamName, teamDays, isUsed, isAlreadyPicked) => {
@@ -124,7 +140,7 @@ export default function NbaSurvivorPicks() {
                 <Toaster />
 
                 <div style={{ textAlign: "center", marginBottom: 12, padding: "0 8px" }}>
-                    <h2 style={{ color: NBA_BLUE, fontSize: "22px", margin: 0 }}><PoolEmoji gameKey="nba_survivor" /> NBA Survivor: Week {currentWeek} <PoolEmoji gameKey="nba_survivor" /></h2>
+                    <h2 style={{ color: BLUE, fontSize: "22px", margin: 0 }}><PoolEmoji gameKey="nba_survivor" /> NBA Survivor: Week {currentWeek} <PoolEmoji gameKey="nba_survivor" /></h2>
                     <p style={{ color: "#64748b", marginTop: 4, fontSize: "13px" }}>
                         Select a team for week {currentWeek}.<br/>
                         Your team must win ONCE in any of their Friday, Saturday, or Sunday games for you to advance!<br/>
@@ -137,14 +153,14 @@ export default function NbaSurvivorPicks() {
                     currentWeek={currentWeek}
                     maxAvailableWeek={maxAvailableWeek}
                     onWeekChange={handleWeekChange}
-                    accentColor={NBA_BLUE}
+                    accentColor={BLUE}
                 />
                 <SurvivorSelectionBanner
                     week={currentWeek}
                     team={currentWeekPick}
                     teamMeta={pickedTeamMeta}
                     emptyMessage={`No team selected for Week ${currentWeek} yet.`}
-                    accentColor={NBA_BLUE}
+                    accentColor={BLUE}
                     compact
                 />
                 <NbaSurvivorScheduleTable

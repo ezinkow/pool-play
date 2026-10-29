@@ -7,8 +7,8 @@ import SurvivorWeekSelector from "../../components/picks/SurvivorWeekSelector";
 import SurvivorSelectionBanner from "../../components/picks/SurvivorSelectionBanner";
 import PoolEmoji from "../../components/PoolEmoji";
 
-const NFL_BLUE = "#013369";
-const NFL_RED = "#D50A0A";
+const BLUE = "#013369";
+const RED = "#D50A0A";
 const GOLD = "#c89d3c";
 const TOTAL_NFL_WEEKS = 18;
 
@@ -69,7 +69,7 @@ export default function NflSurvivorSecondChancePicks() {
                 const map = {};
                 (res.data || []).forEach(t => {
                     map[t.name] = {
-                        primaryColor: t.color || t.primary_color || NFL_BLUE,
+                        primaryColor: t.color || t.primary_color || BLUE,
                         secondaryColor: t.secondaryColor || t.secondary_color || t.alt_color || "#cbd5e1",
                         logo: t.logo
                     };
@@ -173,7 +173,7 @@ export default function NflSurvivorSecondChancePicks() {
                 <Toaster />
 
                 <div style={{ textAlign: "center", marginBottom: 12, padding: "0 8px" }}>
-                    <h2 style={{ color: NFL_BLUE, fontSize: "20px", margin: 0 }}><PoolEmoji gameKey="nfl_survivor_secondchance" /> NFL 2nd Chance Survivor: Week {currentWeek}</h2>
+                    <h2 style={{ color: BLUE, fontSize: "20px", margin: 0 }}><PoolEmoji gameKey="nfl_survivor_secondchance" /> NFL 2nd Chance Survivor: Week {currentWeek}</h2>
                     <p style={{ color: "#64748b", marginTop: 4, fontSize: "12px" }}>
                         Pick one team straight up. Click your selected team again to de-select.
                     </p>
@@ -278,9 +278,9 @@ export default function NflSurvivorSecondChancePicks() {
                                         }
                                     }
 
-                                    const awayPrimary = awayMeta.primaryColor || NFL_BLUE;
+                                    const awayPrimary = awayMeta.primaryColor || BLUE;
                                     const awaySecondary = awayMeta.secondaryColor || "#cbd5e1";
-                                    const homePrimary = homeMeta.primaryColor || NFL_BLUE;
+                                    const homePrimary = homeMeta.primaryColor || BLUE;
                                     const homeSecondary = homeMeta.secondaryColor || "#cbd5e1";
 
                                     const getBadgeStyle = (primaryColor, secondaryColor, isPicked, isUsedState) => ({
@@ -322,7 +322,7 @@ export default function NflSurvivorSecondChancePicks() {
                                             {formattedDate && (
                                                 <div className="survivor-game-date" style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textAlign: "center", borderBottom: "1px solid #f1f5f9", paddingBottom: 4, display: "flex", justifyContent: "center", alignItems: "center", gap: 6 }}>
                                                     <span>{formattedDate}</span>
-                                                    {locked && <span style={{ backgroundColor: NFL_RED, color: "white", padding: "1px 6px", borderRadius: 3, fontSize: "9px" }}>LOCKED</span>}
+                                                    {locked && <span style={{ backgroundColor: RED, color: "white", padding: "1px 6px", borderRadius: 3, fontSize: "9px" }}>LOCKED</span>}
                                                 </div>
                                             )}
 

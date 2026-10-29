@@ -3,6 +3,27 @@ const requireAuth = require("../middleware/Requireauth");
 const db = require("../models");
 const { Op } = require("sequelize");
 
+// Helper function to calculate the current active week dynamically based on 2026-2027 schedule
+function getCurrentActiveWeek() {
+    const now = new Date();
+
+    // Set this to your actual NBA season start date (e.g., Opening Week Monday or Tuesday)
+    const seasonStart = new Date("2026-10-19T00:00:00");
+
+    // Calculate how many days have passed since the season started
+    const diffTime = now.getTime() - seasonStart.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+    // If it's before the season starts, default to Week 1
+    if (diffDays < 0) return 1;
+
+    // Each week is 7 days
+    const currentWeek = Math.floor(diffDays / 7) + 1;
+
+    // Cap it at a max of 26 weeks just to be safe
+    return Math.min(Math.max(currentWeek, 1), 26);
+}
+
 module.exports = function (app) {
 
     // ------------------------------------------------------------------
@@ -83,7 +104,6 @@ module.exports = function (app) {
                 return res.status(404).json({ error: "Entry not found" });
             }
 
-            // Also clean up any picks made by this user
             await NbaSurvivorPicks.destroy({
                 where: { user_id: req.user.id }
             });
@@ -115,7 +135,17 @@ module.exports = function (app) {
     // --------------------------------------------------------
     app.get("/api/nba_survivor/picks", requireAuth, async (req, res) => {
         try {
-            const week = parseInt(req.query.week) || 1;
+            // Dynamically fall back to the current active week instead of hardcoded 1
+            const SettingsModel = db.PoolSettings || db.gameSettings || db.GameSetting || db.game_settings || Settings;
+            let settingWeek = null;
+            if (SettingsModel && typeof SettingsModel.findOne === "function") {
+                const setting = await SettingsModel.findOne({ where: { game_key: "nba_survivor" } });
+                if (setting && setting.current_week) {
+                    settingWeek = setting.current_week;
+                }
+            }
+
+            const week = parseInt(req.query.week) || settingWeek || getCurrentActiveWeek();
 
             // 1. Fetch regular season games for the requested week
             const games = await NbaRegularSeasonGames.findAll({
@@ -132,13 +162,15 @@ module.exports = function (app) {
             let usedTeamsArr = [];
 
             allPicks.forEach(pick => {
-                userPicksMap[pick.week] = pick.team_name; // Matches your column name
+                userPicksMap[pick.week] = pick.team_name;
                 if (pick.team_name) {
                     usedTeamsArr.push(pick.team_name);
                 }
             });
 
             res.json({
+                currentWeek: week,
+                week: week,
                 games: games || [],
                 userPicks: userPicksMap,
                 usedTeams: usedTeamsArr
@@ -173,7 +205,6 @@ module.exports = function (app) {
             const { week, game_id, picked_team } = req.body;
             const userId = req.user.id;
 
-            // Ensure user has an entry, create one if missing
             let entry = await NbaSurvivorEntries.findOne({ where: { user_id: userId } });
             if (!entry) {
                 entry = await NbaSurvivorEntries.create({
@@ -187,18 +218,15 @@ module.exports = function (app) {
                 return res.status(400).json({ error: "Cannot make picks after being eliminated!" });
             }
 
-            // 1. Fetch target game
             const game = await NbaRegularSeasonGames.findByPk(game_id);
             if (!game) {
                 return res.status(404).json({ error: "Game not found" });
             }
 
-            // 2. Lock check
             if (game.game_date && new Date() >= new Date(game.game_date)) {
                 return res.status(400).json({ error: "Cannot change or remove pick after this game has started!" });
             }
 
-            // 3. Check existing pick for this week
             const existingPick = await NbaSurvivorPicks.findOne({
                 where: { user_id: userId, week: week }
             });
@@ -210,13 +238,11 @@ module.exports = function (app) {
                 }
             }
 
-            // Toggle off check
             if (existingPick && existingPick.team_name === picked_team) {
                 await existingPick.destroy();
                 return res.json({ success: true, message: "Pick removed successfully", cleared: true });
             }
 
-            // Upsert pick
             if (existingPick) {
                 existingPick.team_name = picked_team;
                 existingPick.game_id = game_id;
@@ -240,23 +266,19 @@ module.exports = function (app) {
     });
 
     // ------------------------------------------------------------------
-    // 8. GET Master Roster Dashboard Data (Who's In, Who's Out, History)
+    // 8. GET Master Roster Dashboard Data
     // ------------------------------------------------------------------
     app.get("/api/nba_survivor/roster", requireAuth, async (req, res) => {
         try {
             const currentUserId = req.user.id;
             const now = new Date();
 
-            // 1. Fetch all survivor entries
             const entries = await NbaSurvivorEntries.findAll();
-
-            // 2. Fetch all survivor picks and all related games concurrently
             const allPicks = await NbaSurvivorPicks.findAll();
             const allGames = await NbaRegularSeasonGames.findAll();
             const gamesMap = {};
             allGames.forEach(g => { gamesMap[g.id] = g; });
 
-            // Group all games by week and team to easily compute weekend records
             const teamGamesByWeek = {};
             allGames.forEach(g => {
                 if (!g.week) return;
@@ -268,7 +290,6 @@ module.exports = function (app) {
                 });
             });
 
-            // 3. Group picks by user_id
             const picksByUser = {};
             allPicks.forEach(pick => {
                 if (!picksByUser[pick.user_id]) {
@@ -286,7 +307,6 @@ module.exports = function (app) {
                     const game = gamesMap[pick.game_id];
                     const gameStarted = game && game.game_date && now >= new Date(game.game_date);
 
-                    // Calculate the team's weekend record for this pick's week
                     let wins = 0;
                     let losses = 0;
                     let pushes = 0;
@@ -343,44 +363,7 @@ module.exports = function (app) {
         try {
             const SettingsModel = db.PoolSettings || db.gameSettings || db.GameSetting || db.game_settings;
             const setting = SettingsModel ? await SettingsModel.findOne({ where: { game_key: "nba_survivor" } }) : null;
-
-            // Dynamic week calculator fallback
-            const now = new Date();
-            const weeks = [
-                { week: 1, start: new Date("2026-09-09T00:00:00"), end: new Date("2026-10-25T23:59:59") },
-                { week: 2, start: new Date("2026-10-26T00:00:00"), end: new Date("2026-11-01T23:59:59") },
-                { week: 3, start: new Date("2026-11-02T00:00:00"), end: new Date("2026-11-08T23:59:59") },
-                { week: 4, start: new Date("2026-11-09T00:00:00"), end: new Date("2026-11-15T23:59:59") },
-                { week: 5, start: new Date("2026-11-16T00:00:00"), end: new Date("2026-11-22T23:59:59") },
-                { week: 6, start: new Date("2026-11-23T00:00:00"), end: new Date("2026-11-29T23:59:59") },
-                { week: 7, start: new Date("2026-11-30T00:00:00"), end: new Date("2026-12-06T23:59:59") },
-                { week: 8, start: new Date("2026-12-07T00:00:00"), end: new Date("2026-12-13T23:59:59") },
-                { week: 9, start: new Date("2026-12-14T00:00:00"), end: new Date("2026-12-20T23:59:59") },
-                { week: 10, start: new Date("2026-12-21T00:00:00"), end: new Date("2026-12-27T23:59:59") },
-                { week: 11, start: new Date("2026-12-28T00:00:00"), end: new Date("2027-01-03T23:59:59") },
-                { week: 12, start: new Date("2027-01-04T00:00:00"), end: new Date("2027-01-10T23:59:59") },
-                { week: 13, start: new Date("2027-01-11T00:00:00"), end: new Date("2027-01-17T23:59:59") },
-                { week: 14, start: new Date("2027-01-18T00:00:00"), end: new Date("2027-01-24T23:59:59") },
-                { week: 15, start: new Date("2027-01-25T00:00:00"), end: new Date("2027-01-31T23:59:59") },
-                { week: 16, start: new Date("2027-02-01T00:00:00"), end: new Date("2027-02-07T23:59:59") },
-                { week: 17, start: new Date("2027-02-08T00:00:00"), end: new Date("2027-02-14T23:59:59") },
-                { week: 18, start: new Date("2027-02-15T00:00:00"), end: new Date("2027-02-28T23:59:59") },
-                { week: 19, start: new Date("2027-03-01T00:00:00"), end: new Date("2027-03-07T23:59:59") },
-                { week: 20, start: new Date("2027-03-08T00:00:00"), end: new Date("2027-03-14T23:59:59") },
-                { week: 21, start: new Date("2027-03-15T00:00:00"), end: new Date("2027-03-21T23:59:59") },
-                { week: 22, start: new Date("2027-03-22T00:00:00"), end: new Date("2027-03-28T23:59:59") },
-                { week: 23, start: new Date("2027-03-29T00:00:00"), end: new Date("2027-04-04T23:59:59") },
-                { week: 24, start: new Date("2027-04-05T00:00:00"), end: new Date("2027-04-11T23:59:59") }
-            ];
-
-            let activeIndex = 0;
-            for (let i = weeks.length - 1; i >= 0; i--) {
-                if (now >= weeks[i].start) {
-                    activeIndex = i;
-                    break;
-                }
-            }
-            const dynamicWeek = weeks[activeIndex].week;
+            const dynamicWeek = getCurrentActiveWeek();
 
             return res.json({
                 current_week: setting?.current_week || dynamicWeek,
