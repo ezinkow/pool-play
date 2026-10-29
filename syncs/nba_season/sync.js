@@ -80,7 +80,10 @@ function applyHookRule(spread, odds) {
 }
 
 function extractMatchups(data, weekNum) {
-    if (!data?.events) return [];
+    if (!data?.events) {
+        console.log(`[NBA Sync] ⚠️ No events found in ESPN data for Week ${weekNum}`);
+        return [];
+    }
     const matchups = [];
 
     data.events.forEach(event => {
@@ -98,32 +101,62 @@ function extractMatchups(data, weekNum) {
 
         if (!homeCompetitor || !awayCompetitor) return;
 
-        let rawSpread = '';
+        let rawSpread = null;
         let favoriteTeamName = homeCompetitor.team.name;
 
         const oddsObj = Array.isArray(comp.odds) ? comp.odds[0] : comp.odds;
 
-        if (oddsObj) {
-            if (oddsObj.spread !== undefined) {
-                rawSpread = Math.abs(parseFloat(oddsObj.spread));
-            }
+        const ps = oddsObj?.pointSpread;
 
-            if (oddsObj.details) {
-                const parts = oddsObj.details.split(" ");
-                const favAbbr = parts[0];
-
-                if (homeCompetitor.team.abbreviation === favAbbr || homeCompetitor.team.shortDisplayName === favAbbr) {
+        if (ps && ps.home?.close?.line !== undefined) {
+            const homeLine = parseFloat(ps.home.close.line);
+            if (!isNaN(homeLine)) {
+                rawSpread = Math.abs(homeLine);
+                if (homeLine < 0) {
                     favoriteTeamName = homeCompetitor.team.name;
-                } else if (awayCompetitor.team.abbreviation === favAbbr || awayCompetitor.team.shortDisplayName === favAbbr) {
+                } else if (homeLine > 0) {
                     favoriteTeamName = awayCompetitor.team.name;
                 }
+            }
+        } else if (ps && ps.home?.open?.line !== undefined) {
+            const homeLine = parseFloat(ps.home.open.line);
+            if (!isNaN(homeLine)) {
+                rawSpread = Math.abs(homeLine);
+                if (homeLine < 0) {
+                    favoriteTeamName = homeCompetitor.team.name;
+                } else if (homeLine > 0) {
+                    favoriteTeamName = awayCompetitor.team.name;
+                }
+            }
+        } else if (oddsObj?.spread !== undefined && !isNaN(parseFloat(oddsObj.spread))) {
+            rawSpread = Math.abs(parseFloat(oddsObj.spread));
+            console.log(`[NBA Sync] 📌 Found oddsObj.spread: ${oddsObj.spread}`);
+        } else if (oddsObj?.details) {
+            const parts = oddsObj.details.split(" ");
+            const lastPart = parts[parts.length - 1];
+            const parsedNum = parseFloat(lastPart);
+            if (!isNaN(parsedNum)) {
+                rawSpread = Math.abs(parsedNum);
+            }
+        }
+
+        if (rawSpread === null || rawSpread === undefined) {
+            rawSpread = 0;
+        }
+
+        if (oddsObj?.details) {
+            const parts = oddsObj.details.split(" ");
+            const favAbbr = parts[0];
+            if (homeCompetitor.team.abbreviation === favAbbr || homeCompetitor.team.shortDisplayName === favAbbr) {
+                favoriteTeamName = homeCompetitor.team.name;
+            } else if (awayCompetitor.team.abbreviation === favAbbr || awayCompetitor.team.shortDisplayName === favAbbr) {
+                favoriteTeamName = awayCompetitor.team.name;
             }
         }
 
         let homeSpreadOdds = -110;
         let awaySpreadOdds = -110;
 
-        const ps = oddsObj?.pointSpread;
         if (ps) {
             if (ps.home) {
                 const hOdds = parseInt(ps.home.close?.odds ?? ps.home.open?.odds ?? -110, 10);
@@ -135,12 +168,22 @@ function extractMatchups(data, weekNum) {
             }
         }
 
-        const overUnder = oddsObj?.overUnder !== undefined ? parseFloat(oddsObj.overUnder) : 0.0;
-        const finalSpread = -rawSpread;
+        let overUnder = 220.0;
+        if (oddsObj?.overUnder !== undefined && !isNaN(parseFloat(oddsObj.overUnder))) {
+            overUnder = parseFloat(oddsObj.overUnder);
+        } else if (oddsObj?.total?.over?.close?.line) {
+            const lineStr = String(oddsObj.total.over.close.line).replace('o', '');
+            const parsedOu = parseFloat(lineStr);
+            if (!isNaN(parsedOu)) overUnder = parsedOu;
+        }
+
+        const finalSpread = rawSpread === 0 ? 0 : -rawSpread;
         const adjustedSpread = applyHookRule(rawSpread, homeSpreadOdds);
 
-        const homeScore = homeCompetitor.score !== undefined ? parseInt(homeCompetitor.score, 10) : null;
-        const awayScore = awayCompetitor.score !== undefined ? parseInt(awayCompetitor.score, 10) : null;
+        console.log(`[NBA Sync] 🎯 Final Calculated for ${awayCompetitor.team.name} @ ${homeCompetitor.team.name} -> rawSpread: ${rawSpread}, finalSpread: ${finalSpread}, favorite: ${favoriteTeamName}, O/U: ${overUnder}`);
+
+        const homeScore = homeCompetitor.score !== undefined && homeCompetitor.score !== null ? parseInt(homeCompetitor.score, 10) : null;
+        const awayScore = awayCompetitor.score !== undefined && awayCompetitor.score !== null ? parseInt(awayCompetitor.score, 10) : null;
         const statusType = comp.status?.type?.name || "STATUS_SCHEDULED";
         const liveStatus = comp.status?.type?.shortDetail;
 
@@ -173,9 +216,72 @@ function extractMatchups(data, weekNum) {
             live_status: liveStatus,
             ...calculatedOutcomes
         });
+        console.log(finalSpread, adjustedSpread)
     });
 
     return matchups;
+}
+
+async function processMatchup(m) {
+    const { NbaRegularSeasonGames } = db;
+    try {
+        const existingGame = await NbaRegularSeasonGames.findOne({
+            where: { id: m.id }
+        });
+
+        if (!existingGame) {
+            console.log(`[NBA Sync] ➕ Creating new game in DB: ID ${m.id} (${m.away_team} @ ${m.home_team}) with spread ${m.spread}`);
+            await NbaRegularSeasonGames.create(m);
+        } else {
+            let payloadToUpdate = { ...m };
+
+            const now = new Date();
+            const gameDate = existingGame.game_date ? new Date(existingGame.game_date) : null;
+
+            if (gameDate) {
+                const hoursUntilKickoff = (gameDate.getTime() - now.getTime()) / (1000 * 60 * 60);
+                const isWithin48Hours = hoursUntilKickoff <= 48;
+
+                if (isWithin48Hours) {
+                    console.log(`[NBA Sync] 🔒 Game ID ${m.id} is within 48 hours of kickoff. Locking existing spreads (spread: ${existingGame.spread}).`);
+                    payloadToUpdate.spread = existingGame.spread;
+                    payloadToUpdate.adjusted_spread = existingGame.adjusted_spread;
+                    payloadToUpdate.spread_odds = existingGame.spread_odds;
+                    payloadToUpdate.away_spread_odds = existingGame.away_spread_odds;
+                    payloadToUpdate.over_under = existingGame.over_under;
+                    payloadToUpdate.favorite = existingGame.favorite;
+                } else {
+                    console.log(`[NBA Sync] 🔄 Game ID ${m.id} is > 48 hours out. Updating live spread to: ${m.spread}`);
+                }
+            }
+
+            payloadToUpdate.status = m.status;
+            payloadToUpdate.live_status = m.live_status;
+            payloadToUpdate.home_score = m.home_score;
+            payloadToUpdate.away_score = m.away_score;
+
+            const statusType = payloadToUpdate.status;
+            const isFinal = statusType === "STATUS_FINAL" || statusType === "Final" || statusType === "completed" || statusType === "FINAL" || (payloadToUpdate.live_status && payloadToUpdate.live_status.toLowerCase().includes("final"));
+
+            if (isFinal && payloadToUpdate.home_score !== null && payloadToUpdate.away_score !== null) {
+                const lockedSpread = existingGame.adjusted_spread !== null ? existingGame.adjusted_spread : existingGame.spread;
+                const lockedFavorite = existingGame.favorite;
+
+                const gameObjForCalc = {
+                    ...payloadToUpdate,
+                    spread: lockedSpread,
+                    adjusted_spread: lockedSpread,
+                    favorite: lockedFavorite
+                };
+                const calculatedOutcomes = calculateGameOutcomes(gameObjForCalc, payloadToUpdate.home_score, payloadToUpdate.away_score);
+                payloadToUpdate = { ...payloadToUpdate, ...calculatedOutcomes };
+            }
+
+            await existingGame.update(payloadToUpdate);
+        }
+    } catch (err) {
+        console.error(`[NBA sync] ❌ Error saving matchup Week ${m.week} (${m.away_team} @ ${m.home_team}):`, err.message);
+    }
 }
 
 function calculateGameOutcomes(m, homeScore, awayScore) {
