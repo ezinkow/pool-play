@@ -39,6 +39,7 @@ module.exports = function (app) {
         }
     });
 
+    // POST immediate broadcast reminder
     app.post("/api/admin/reminders/broadcast", requireAdmin, async (req, res) => {
         try {
             if (!req.user.is_admin) {
@@ -51,21 +52,28 @@ module.exports = function (app) {
                 return res.status(400).json({ error: "pool_key, subject, and message are required" });
             }
 
-            // Construct the dynamic table name safely (e.g., nba_survivor_entries)
-            const tableName = `${pool_key}_entries`;
+            let results = [];
 
-            // Execute raw query using your exact logic
-            const [results] = await sequelize.query(`
-                SELECT u.email, u.name 
-                FROM users u 
-                JOIN ${tableName} e ON e.user_id = u.id
-            `);
-
-            if (!results || results.length === 0) {
-                return res.status(404).json({ error: `No participants found for pool: ${pool_key}` });
+            if (pool_key === "all_users") {
+                // Global Broadcast: Fetch all users with valid emails
+                [results] = await sequelize.query(`
+                    SELECT email, name FROM users WHERE email IS NOT NULL AND email != ''
+                `);
+            } else {
+                // Pool-specific Broadcast: Construct table name safely
+                const tableName = `${pool_key}_entries`;
+                [results] = await sequelize.query(`
+                    SELECT DISTINCT u.email, u.name 
+                    FROM users u 
+                    JOIN ${tableName} e ON e.user_id = u.id
+                    WHERE u.email IS NOT NULL AND u.email != ''
+                `);
             }
 
-            // Loop through each user and send/schedule the email
+            if (!results || results.length === 0) {
+                return res.status(404).json({ error: `No participants found for target: ${pool_key}` });
+            }
+
             let sentCount = 0;
             for (const row of results) {
                 if (row.email) {
@@ -76,16 +84,16 @@ module.exports = function (app) {
 
             res.json({
                 success: true,
-                message: `Successfully broadcasted reminder to ${sentCount} participants in ${pool_key}!`
+                message: `Successfully broadcasted reminder to ${sentCount} participants!`
             });
 
         } catch (err) {
             console.error("Failed to broadcast pool reminders:", err);
-            res.status(500).json({ error: "Failed to broadcast reminders. Check if the table name is correct." });
+            res.status(500).json({ error: "Failed to broadcast reminders. Check if the table name or database schema is correct." });
         }
     });
 
-    // POST schedule a broadcast reminder for an entire pool
+    // POST schedule a broadcast reminder for an entire pool or all users
     app.post("/api/admin/reminders/schedule-broadcast", requireAdmin, async (req, res) => {
         try {
             if (!req.user.is_admin) {
@@ -98,21 +106,26 @@ module.exports = function (app) {
                 return res.status(400).json({ error: "pool_key, subject, message, and send_at are required" });
             }
 
-            // Construct the dynamic table name safely (e.g., cfb_pickem_ats_entries)
-            const tableName = `${pool_key}_entries`;
+            let results = [];
 
-            // Execute raw query to fetch participants
-            const [results] = await sequelize.query(`
-                SELECT u.email, u.name, u.id as user_id 
-                FROM users u 
-                JOIN ${tableName} e ON e.user_id = u.id
-            `);
-
-            if (!results || results.length === 0) {
-                return res.status(404).json({ error: `No participants found for pool: ${pool_key}` });
+            if (pool_key === "all_users") {
+                [results] = await sequelize.query(`
+                    SELECT id as user_id, email, name FROM users WHERE email IS NOT NULL AND email != ''
+                `);
+            } else {
+                const tableName = `${pool_key}_entries`;
+                [results] = await sequelize.query(`
+                    SELECT DISTINCT u.id as user_id, u.email, u.name 
+                    FROM users u 
+                    JOIN ${tableName} e ON e.user_id = u.id
+                    WHERE u.email IS NOT NULL AND u.email != ''
+                `);
             }
 
-            // Loop through each participant and queue up a scheduled reminder
+            if (!results || results.length === 0) {
+                return res.status(404).json({ error: `No participants found for target: ${pool_key}` });
+            }
+
             let scheduledCount = 0;
             for (const row of results) {
                 if (row.email) {
@@ -130,7 +143,7 @@ module.exports = function (app) {
 
             res.json({
                 success: true,
-                message: `Successfully scheduled reminder for ${scheduledCount} participants in ${pool_key}!`
+                message: `Successfully scheduled reminder for ${scheduledCount} participants!`
             });
 
         } catch (err) {

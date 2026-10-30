@@ -70,7 +70,6 @@ export default function NbaSurvivorPicks() {
         })
             .then(res => {
                 const data = res.data || {};
-                console.log(data)
                 setGames(data.games || []);
                 setUserPicks(data.userPicks || {});
                 setUsedTeams(data.usedTeams || []);

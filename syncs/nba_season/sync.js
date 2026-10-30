@@ -130,7 +130,6 @@ function extractMatchups(data, weekNum) {
             }
         } else if (oddsObj?.spread !== undefined && !isNaN(parseFloat(oddsObj.spread))) {
             rawSpread = Math.abs(parseFloat(oddsObj.spread));
-            console.log(`[NBA Sync] 📌 Found oddsObj.spread: ${oddsObj.spread}`);
         } else if (oddsObj?.details) {
             const parts = oddsObj.details.split(" ");
             const lastPart = parts[parts.length - 1];
@@ -180,8 +179,6 @@ function extractMatchups(data, weekNum) {
         const finalSpread = rawSpread === 0 ? 0 : -rawSpread;
         const adjustedSpread = applyHookRule(rawSpread, homeSpreadOdds);
 
-        console.log(`[NBA Sync] 🎯 Final Calculated for ${awayCompetitor.team.name} @ ${homeCompetitor.team.name} -> rawSpread: ${rawSpread}, finalSpread: ${finalSpread}, favorite: ${favoriteTeamName}, O/U: ${overUnder}`);
-
         const homeScore = homeCompetitor.score !== undefined && homeCompetitor.score !== null ? parseInt(homeCompetitor.score, 10) : null;
         const awayScore = awayCompetitor.score !== undefined && awayCompetitor.score !== null ? parseInt(awayCompetitor.score, 10) : null;
         const statusType = comp.status?.type?.name || "STATUS_SCHEDULED";
@@ -216,7 +213,6 @@ function extractMatchups(data, weekNum) {
             live_status: liveStatus,
             ...calculatedOutcomes
         });
-        console.log(finalSpread, adjustedSpread)
     });
 
     return matchups;
@@ -230,7 +226,6 @@ async function processMatchup(m) {
         });
 
         if (!existingGame) {
-            console.log(`[NBA Sync] ➕ Creating new game in DB: ID ${m.id} (${m.away_team} @ ${m.home_team}) with spread ${m.spread}`);
             await NbaRegularSeasonGames.create(m);
         } else {
             let payloadToUpdate = { ...m };
@@ -243,7 +238,6 @@ async function processMatchup(m) {
                 const isWithin48Hours = hoursUntilKickoff <= 48;
 
                 if (isWithin48Hours) {
-                    console.log(`[NBA Sync] 🔒 Game ID ${m.id} is within 48 hours of kickoff. Locking existing spreads (spread: ${existingGame.spread}).`);
                     payloadToUpdate.spread = existingGame.spread;
                     payloadToUpdate.adjusted_spread = existingGame.adjusted_spread;
                     payloadToUpdate.spread_odds = existingGame.spread_odds;

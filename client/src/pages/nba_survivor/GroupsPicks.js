@@ -77,7 +77,6 @@ export default function NbaSurvivorGroupPicks() {
                     .finally(() => setLoading(false));
             });
     }, [user, token]);
-    console.log(rosterData)
     const handleWeekChange = (targetWeek) => {
         if (targetWeek > maxAvailableWeek) {
             toast.error("You cannot view future weeks matrix!");
