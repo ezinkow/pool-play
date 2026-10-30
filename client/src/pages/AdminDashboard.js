@@ -249,6 +249,51 @@ export default function AdminDashboard() {
     // Broadcast form state for helper quick-fill buttons
     const [broadcastForm, setBroadcastForm] = useState({ pool_key: "", subject: "", message: "", send_at: "" });
 
+    // Helper function to set Central Time shortcuts cleanly
+    const setTimePreset = (hour, minute = 0) => {
+        const now = new Date();
+        now.setHours(hour, minute, 0, 0);
+        if (now <= new Date()) {
+            now.setDate(now.getDate() + 1);
+        }
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hr = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+        setBroadcastForm(prev => ({ ...prev, send_at: `${year}-${month}-${day}T${hr}:${min}` }));
+    };
+
+    // Helper to automatically fetch the selected pool name for subject lines
+    const getSelectedPoolLabel = () => {
+        if (!broadcastForm.pool_key || broadcastForm.pool_key === "all_users") return "Pool Play";
+        const found = allPoolSettings.find(p => p.game_key === broadcastForm.pool_key);
+        return found ? (found.game_label || found.game_key) : "Pool Play";
+    };
+
+
+    const getSportTerm = () => {
+        const key = broadcastForm.pool_key?.toLowerCase() || "";
+        if (key.includes("ncaab") || key.includes("nba") || key.includes("basketball")) return "tip-off";
+        if (key.includes("nhl") || key.includes("hockey")) return "puck drop";
+        if (key.includes("mlb") || key.includes("baseball")) return "first pitch";
+        if (key.includes("olympics") || key.includes("golf")) return "competition begins";
+        return "kickoff";
+    };
+
+    const applyPresetMessage = (customSubject, baseMessage) => {
+        const poolName = getSelectedPoolLabel();
+        const term = getSportTerm();
+        // Replaces the generic word "kickoff" in templates with the correct sport term if present
+        const formattedMessage = baseMessage.replace(/kickoff/gi, term);
+
+        setBroadcastForm(prev => ({
+            ...prev,
+            subject: `[${poolName}] ${customSubject}`,
+            message: formattedMessage
+        }));
+    };
+
     // Load NCAA team colors and logos mapping
     const { teamColors } = useTeamColors(token);
 
@@ -334,10 +379,8 @@ export default function AdminDashboard() {
     useEffect(() => {
         if (activeTab === "reminders" && token && isAdmin) {
             setRemindersLoading(true);
-            axios.get("/api/admin/reminders", {
-                headers: { Authorization: `Bearer ${token}` }
-            })
-                .then(res => setReminders(res.data || []))
+            axios.get("/api/admin/reminders", { headers: { Authorization: `Bearer ${token}` } })
+                .then(res => setReminders(processAndFilterReminders(res.data || [])))
                 .catch(err => {
                     console.error("Failed to load reminders", err);
                     toast.error("Failed to load reminders");
@@ -345,6 +388,24 @@ export default function AdminDashboard() {
                 .finally(() => setRemindersLoading(false));
         }
     }, [activeTab, token, isAdmin]);
+
+    useEffect(() => {
+        if (!broadcastForm.pool_key) return;
+        const poolName = getSelectedPoolLabel();
+
+        setBroadcastForm(prev => {
+            let currentSubj = prev.subject;
+            // Check if the subject already starts with a bracketed pool tag (e.g. "[NBA Playoffs] ...")
+            if (/^\[.*?\]/.test(currentSubj)) {
+                // Replace the old tag with the new pool name tag
+                currentSubj = currentSubj.replace(/^\[.*?\]/, `[${poolName}]`);
+            } else if (!currentSubj) {
+                // If empty, default to just the pool tag prefix
+                currentSubj = `[${poolName}] `;
+            }
+            return { ...prev, subject: currentSubj };
+        });
+    }, [broadcastForm.pool_key]);
 
     if (authLoading) {
         return <div style={{ textAlign: "center", padding: 50, fontFamily: "system-ui, sans-serif" }}>Verifying access...</div>;
@@ -467,6 +528,62 @@ export default function AdminDashboard() {
         }
     };
 
+    // Automatically clean up sent items older than 2 days when reminders load
+    const processAndFilterReminders = (reminderData) => {
+        const twoDaysAgo = new Date().getTime() - (2 * 24 * 60 * 60 * 1000);
+        return reminderData.filter(rem => {
+            // Keep if pending, or if sent less than 2 days ago
+            if (!rem.sent) return true;
+            const sentTime = new Date(rem.sent_at || rem.updated_at || rem.send_at).getTime();
+            return sentTime > twoDaysAgo;
+        });
+    };
+
+    const handleBulkDelete = async (type) => {
+        let confirmMsg = "Are you sure you want to delete these reminders?";
+        if (type === "pending") confirmMsg = "Delete all pending reminders?";
+        if (type === "sent") confirmMsg = "Delete all sent reminders?";
+        if (type === "old_sent") confirmMsg = "Delete all sent reminders older than 2 days?";
+
+        if (!window.confirm(confirmMsg)) return;
+
+        try {
+            // Filter IDs to delete based on criteria
+            const twoDaysAgo = new Date().getTime() - (2 * 24 * 60 * 60 * 1000);
+            const targetReminders = reminders.filter(rem => {
+                if (type === "pending") return !rem.sent;
+                if (type === "sent") return rem.sent;
+                if (type === "old_sent") {
+                    if (!rem.sent) return false;
+                    const sentTime = new Date(rem.sent_at || rem.updated_at || rem.send_at).getTime();
+                    return sentTime <= twoDaysAgo;
+                }
+                return false;
+            });
+
+            if (targetReminders.length === 0) {
+                toast.error("No reminders match this criteria.");
+                return;
+            }
+
+            // Execute deletions in parallel
+            await Promise.all(
+                targetReminders.map(rem =>
+                    axios.delete(`/api/admin/reminders/${rem.id}`, {
+                        headers: { Authorization: `Bearer ${token}` }
+                    })
+                )
+            );
+
+            const targetIds = new Set(targetReminders.map(r => r.id));
+            setReminders(prev => prev.filter(r => !targetIds.has(r.id)));
+            toast.success(`Successfully cleared ${targetReminders.length} reminder(s).`);
+        } catch (err) {
+            console.error("Bulk delete failed", err);
+            toast.error("Failed to process bulk deletion.");
+        }
+    };
+
     if (loading) {
         return <div style={{ textAlign: "center", padding: 50, fontFamily: "system-ui, sans-serif" }}>Loading Admin Hub...</div>;
     }
@@ -564,7 +681,7 @@ export default function AdminDashboard() {
                     <div style={{ background: "white", padding: "20px", borderRadius: 8, border: "1px solid #e2e8f0", boxShadow: "0 2px 6px rgba(0,0,0,0.04)", marginTop: "20px" }}>
                         <h3 style={{ margin: "0 0 4px 0", fontSize: "16px", fontWeight: 800, color: NAVY }}>Broadcast Pool Reminder (Group Email)</h3>
                         <p style={{ margin: "0 0 12px 0", fontSize: "12px", color: "#64748b" }}>Send or schedule custom announcements and lock alerts to all participants in a pool.</p>
-                        
+
                         <form onSubmit={async (e) => {
                             e.preventDefault();
                             const { pool_key, subject, message, send_at } = broadcastForm;
@@ -589,13 +706,13 @@ export default function AdminDashboard() {
                             } catch (err) {
                                 toast.error(err.response?.data?.error || "Failed to process broadcast reminder.");
                             }
-                        }} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px", alignItems: "end" }}>
+                        }} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px", alignItems: "end" }}>
 
                             <div>
                                 <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: 4, color: "#475569" }}>Select Pool</label>
-                                <select 
-                                    name="pool_key" 
-                                    required 
+                                <select
+                                    name="pool_key"
+                                    required
                                     value={broadcastForm.pool_key}
                                     onChange={e => setBroadcastForm({ ...broadcastForm, pool_key: e.target.value })}
                                     style={{ width: "100%", padding: "8px", borderRadius: 4, border: "1px solid #cbd5e1" }}
@@ -628,76 +745,70 @@ export default function AdminDashboard() {
                             </div>
 
                             <div>
-                                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: 4, color: "#475569" }}>Subject</label>
+                                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: 4, color: "#475569" }}>Subject Line</label>
                                 <input
                                     type="text"
                                     name="subject"
                                     required
                                     value={broadcastForm.subject}
                                     onChange={e => setBroadcastForm({ ...broadcastForm, subject: e.target.value })}
-                                    placeholder="Make your picks!"
+                                    placeholder="Select a pool & preset below..."
                                     style={{ width: "100%", padding: "8px", borderRadius: 4, border: "1px solid #cbd5e1" }}
                                 />
                             </div>
 
                             <div>
-                                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: 4, color: "#475569" }}>Send At (Optional - Blank for immediate)</label>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Send At (CT Presets)</label>
+                                </div>
                                 <input
                                     type="datetime-local"
                                     name="send_at"
                                     value={broadcastForm.send_at}
                                     onChange={e => setBroadcastForm({ ...broadcastForm, send_at: e.target.value })}
-                                    style={{ width: "100%", padding: "8px", borderRadius: 4, border: "1px solid #cbd5e1" }}
+                                    style={{ width: "100%", padding: "8px", borderRadius: 4, border: "1px solid #cbd5e1", marginBottom: "6px" }}
                                 />
+                                {/* Central Time Shortcut Buttons */}
+                                <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                                    <button type="button" onClick={() => setTimePreset(10, 45)} title="10:45 AM CT" style={{ fontSize: "10px", padding: "2px 5px", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 3, cursor: "pointer" }}>10:45 AM 🏈</button>
+                                    <button type="button" onClick={() => setTimePreset(11, 45)} title="11:45 AM CT" style={{ fontSize: "10px", padding: "2px 5px", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 3, cursor: "pointer" }}>11:45 AM ⏰</button>
+                                    <button type="button" onClick={() => setTimePreset(17, 45)} title="5:45 PM CT" style={{ fontSize: "10px", padding: "2px 5px", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 3, cursor: "pointer" }}>5:45 PM 🏀</button>
+                                    <button type="button" onClick={() => setTimePreset(18, 45)} title="6:45 PM CT" style={{ fontSize: "10px", padding: "2px 5px", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 3, cursor: "pointer" }}>6:45 PM ⚡</button>
+                                    <button type="button" onClick={() => setTimePreset(19, 0)} title="7:00 PM CT" style={{ fontSize: "10px", padding: "2px 5px", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 3, cursor: "pointer" }}>7:00 PM 📺</button>
+                                </div>
                             </div>
 
                             <div style={{ gridColumn: "1 / -1" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Message Body</label>
+                                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Message Body & Quick Presets</label>
                                     <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                                         <button
                                             type="button"
-                                            onClick={() => setBroadcastForm({
-                                                ...broadcastForm,
-                                                subject: broadcastForm.subject || "⚠️ Games are starting soon!",
-                                                message: "Games are starting soon! Make sure your picks are in before lock!"
-                                            })}
-                                            style={{ fontSize: "11px", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 4, padding: "2px 6px", cursor: "pointer", color: "#334155", fontWeight: 600 }}
+                                            onClick={() => applyPresetMessage("⚠️ Games Starting Soon!", "Games are starting soon! Make sure your selections are locked in before kickoff.")}
+                                            style={{ fontSize: "11px", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 4, padding: "3px 8px", cursor: "pointer", color: "#334155", fontWeight: 600 }}
                                         >
-                                            ⚡ Quick: Starting Soon
+                                            ⚡ Starting Soon
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => setBroadcastForm({
-                                                ...broadcastForm,
-                                                subject: broadcastForm.subject || "⏰ Deadline Approaching!",
-                                                message: "Friendly reminder that the lock deadline is fast approaching. Log in and get your selections submitted!"
-                                            })}
-                                            style={{ fontSize: "11px", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 4, padding: "2px 6px", cursor: "pointer", color: "#334155", fontWeight: 600 }}
+                                            onClick={() => applyPresetMessage("⏰ Deadline Approaching!", "Friendly reminder that the pool lock deadline is fast approaching. Log in and submit your picks!")}
+                                            style={{ fontSize: "11px", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 4, padding: "3px 8px", cursor: "pointer", color: "#334155", fontWeight: 600 }}
                                         >
-                                            ⏳ Quick: Lock Alert
+                                            ⏳ Lock Alert
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => setBroadcastForm({
-                                                ...broadcastForm,
-                                                subject: broadcastForm.subject || "📊 Standings & Results Updated",
-                                                message: "Scores have been calculated and standings have been updated! Check the leaderboard to see where you rank."
-                                            })}
-                                            style={{ fontSize: "11px", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 4, padding: "2px 6px", cursor: "pointer", color: "#334155", fontWeight: 600 }}
+                                            onClick={() => applyPresetMessage("📊 Standings & Results Updated", "Scores have been calculated and standings are updated. Check the leaderboard to see where you rank!")}
+                                            style={{ fontSize: "11px", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 4, padding: "3px 8px", cursor: "pointer", color: "#334155", fontWeight: 600 }}
                                         >
-                                            📈 Quick: Standings Update
+                                            📈 Standings
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => setBroadcastForm({
-                                                ...broadcastForm,
-                                                subject: broadcastForm.subject || "🏈 New Week Is Open!",
-                                                message: "Matchups for the upcoming slate are now live. Head over to the site to lock in your picks."
-                                            })}
-                                            style={{ fontSize: "11px", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 4, padding: "2px 6px", cursor: "pointer", color: "#334155", fontWeight: 600 }}
+                                            onClick={() => applyPresetMessage("🏈 New Slate Is Open!", "Matchups for the upcoming slate are now live. Head over to the hub and lock in your picks.")}
+                                            style={{ fontSize: "11px", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 4, padding: "3px 8px", cursor: "pointer", color: "#334155", fontWeight: 600 }}
                                         >
-                                            🚀 Quick: New Week Open
+                                            🚀 New Week Open
                                         </button>
                                     </div>
                                 </div>
@@ -706,13 +817,13 @@ export default function AdminDashboard() {
                                     required
                                     value={broadcastForm.message}
                                     onChange={e => setBroadcastForm({ ...broadcastForm, message: e.target.value })}
-                                    placeholder="Reminder: Games lock soon, make sure your entries are submitted!"
-                                    style={{ width: "100%", padding: "8px", borderRadius: 4, border: "1px solid #cbd5e1", minHeight: "80px" }}
+                                    placeholder="Select a pool and choose a template above, or type custom instructions here..."
+                                    style={{ width: "100%", padding: "8px", borderRadius: 4, border: "1px solid #cbd5e1", minHeight: "85px" }}
                                 />
                             </div>
 
                             <div>
-                                <button type="submit" style={{ background: NAVY, color: "white", padding: "10px 16px", borderRadius: 6, fontWeight: 700, border: "none", cursor: "pointer" }}>
+                                <button type="submit" style={{ background: NAVY, color: "white", padding: "10px 18px", borderRadius: 6, fontWeight: 700, border: "none", cursor: "pointer" }}>
                                     Send / Schedule Broadcast 🚀
                                 </button>
                             </div>
@@ -761,7 +872,7 @@ export default function AdminDashboard() {
                                     required
                                     value={reminderForm.message}
                                     onChange={e => setReminderForm({ ...reminderForm, message: e.target.value })}
-                                    placeholder="Don't forget to submit your picks before lock!"
+                                    placeholder="Don't forget to submit your picks before they lock!"
                                     style={{ width: "100%", padding: "8px", borderRadius: 4, border: "1px solid #cbd5e1", minHeight: "80px" }}
                                 />
                             </div>
@@ -773,10 +884,32 @@ export default function AdminDashboard() {
                         </form>
                     </div>
 
-                    {/* Existing Reminders Table */}
                     <div style={{ background: "white", borderRadius: 8, border: "1px solid #e2e8f0", overflow: "hidden" }}>
-                        <div style={{ backgroundColor: NAVY, color: "white", padding: "12px 16px", fontWeight: 800, fontSize: "14px" }}>
-                            Scheduled Reminders Queue
+                        <div style={{ backgroundColor: NAVY, color: "white", padding: "12px 16px", fontWeight: 800, fontSize: "14px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                            <span>Scheduled Reminders Queue ({reminders.length})</span>
+                            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                                <button
+                                    type="button"
+                                    onClick={() => handleBulkDelete("old_sent")}
+                                    style={{ background: "#475569", color: "white", border: "none", padding: "4px 8px", borderRadius: 4, fontWeight: 700, fontSize: "11px", cursor: "pointer" }}
+                                >
+                                    {`🧹 Clear Sent > 2 Days`}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleBulkDelete("sent")}
+                                    style={{ background: "#334155", color: "white", border: "none", padding: "4px 8px", borderRadius: 4, fontWeight: 700, fontSize: "11px", cursor: "pointer" }}
+                                >
+                                    🗑️ Delete All Sent
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleBulkDelete("pending")}
+                                    style={{ background: "#991b1b", color: "white", border: "none", padding: "4px 8px", borderRadius: 4, fontWeight: 700, fontSize: "11px", cursor: "pointer" }}
+                                >
+                                    ⚠️ Delete All Pending
+                                </button>
+                            </div>
                         </div>
                         {remindersLoading ? (
                             <div style={{ textAlign: "center", padding: "30px", color: "#64748b" }}>Loading reminders...</div>
