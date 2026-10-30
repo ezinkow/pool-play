@@ -134,25 +134,22 @@ db.sequelize.sync({ force: false, alter: false }).then(() => {
   require("./routes/world_cup_api_routes.js")(app);
 
   // ── 4. MOVED INSIDE: Background jobs can safely execute query sets ────────
-  const syncNcaaTourney = require("./syncs/ncaab_tourney/sync.js");
-  const syncChampWeekPickem = require("./syncs/ncaab_champweek/sync.js");
-  const syncBracket = require("./syncs/ncaab_bracket/sync.js");
-  const syncHrd = require("./syncs/mlb_season/sync.js");
-  const syncNbaPlayoffs = require("./syncs/nba_playoffs/sync.js");
-  const syncMlbPlayoffs = require("./syncs/mlb_playoffs/sync.js");
-  const syncNflRegSeason = require("./syncs/nfl_season/sync.js");
-  const syncPlayoffPlayerScores = require("./syncs/nfl_playoffs/sync.js");
-  const syncNcaabRegSeason = require("./syncs/ncaab_season/sync.js");
   const syncCfbRegSeason = require("./syncs/cfb_season/sync.js");
   const syncCfbBowlSeason = require("./syncs/cfb_bowl_season/sync.js");
-  const syncNbaRegSeason = require("./syncs/nba_season/sync.js");
+  const syncMlbSeason = require("./syncs/mlb_season/sync.js");
+  const syncMlbPlayoffs = require("./syncs/mlb_playoffs/sync.js");
+  const syncNbaPlayoffs = require("./syncs/nba_playoffs/sync.js");
+  const syncNbaSeason = require("./syncs/nba_season/sync.js");
+  const syncNcaabTourney = require("./syncs/ncaab_tourney/sync.js");
+  const syncNcaabChampWeekPickem = require("./syncs/ncaab_champweek/sync.js");
+  const syncNcaabSeason = require("./syncs/ncaab_season/sync.js");
+  const syncNflSeason = require("./syncs/nfl_season/sync.js");
+  const syncNflPlayoffsPlayerScores = require("./syncs/nfl_playoffs/sync.js");
+  const syncOlympics = require("./syncs/olympics/sync.js");
   const syncWorldCup = require("./syncs/world_cup/sync.js");
 
   //email reminders
   const startReminderCron = require("./jobs/reminderWorker");
-
-  //move this to sync
-  const tourneyPickemLockLines = require("./jobs/tourney_pickem/lockLines.js");
 
   // Add SyncStatus model import or access it via db.SyncStatus
 
@@ -160,20 +157,19 @@ db.sequelize.sync({ force: false, alter: false }).then(() => {
     try {
       // 1. Define sync tasks mapping exact database sync_file_route strings to runner functions
       const syncTasks = [
-        { route: "ncaab_tourney", run: syncNcaaTourney },
-        { route: "ncaab_champweek", run: syncChampWeekPickem },
-        { route: "ncaab_bracket", run: syncBracket },
-        { route: "ncaab_season", run: syncNcaabRegSeason },
-        { route: "mlb_home_run_derby", run: syncHrd },
-        { route: "nba_playoffs", run: syncNbaPlayoffs },
-        { route: "mlb_playoffs", run: syncMlbPlayoffs },
-        { route: "nfl_season", run: syncNflRegSeason },
-        { route: "nfl_playoffs", run: syncPlayoffPlayerScores },
-        { route: "nba_season", run: syncNbaRegSeason },
-        { route: "cfb_season", run: syncCfbRegSeason },
         { route: "cfb_bowl_season", run: syncCfbBowlSeason },
-        { route: "world_cup", run: syncWorldCup },
-        { route: "tourney_lock_lines", run: tourneyPickemLockLines },
+        { route: "cfb_season", run: syncCfbRegSeason },
+        { route: "mlb_season", run: syncMlbSeason },
+        { route: "mlb_playoffs", run: syncMlbPlayoffs },
+        { route: "nba_season", run: syncNbaSeason },
+        { route: "nba_playoffs", run: syncNbaPlayoffs },
+        { route: "ncaab_champweek", run: syncNcaabChampWeekPickem },
+        { route: "ncaab_season", run: syncNcaabSeason },
+        { route: "ncaab_tourney", run: syncNcaabTourney },
+        { route: "nfl_season", run: syncNflSeason },
+        { route: "nfl_playoffs", run: syncNflPlayoffsPlayerScores },
+        { route: "olympics", run: syncOlympics },
+        { route: "world_cup", run: syncWorldCup }
       ];
 
       // 2. Fetch all sync control records in a single query

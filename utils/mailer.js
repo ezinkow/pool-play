@@ -51,7 +51,7 @@ function generatePoolEmailTemplate({ userName, notificationText, buttonText = "S
                             <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%">
                                 <tr>
                                     <td align="center" style="padding: 16px 0;">
-                                        <a href="${buttonUrl || "https://yourdomain.com"}" target="_blank" style="background-color: #7dd3fc; color: #0f172a; padding: 12px 32px; border-radius: 6px; font-weight: 800; font-size: 14px; text-decoration: none; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.08);">
+                                        <a href="${buttonUrl || "https://pool-play.herokuapp.com/"}" target="_blank" style="background-color: #7dd3fc; color: #0f172a; padding: 12px 32px; border-radius: 6px; font-weight: 800; font-size: 14px; text-decoration: none; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.08);">
                                             ${buttonText}
                                         </a>
                                     </td>
@@ -76,7 +76,7 @@ function generatePoolEmailTemplate({ userName, notificationText, buttonText = "S
     `;
 }
 
-const sendEmail = async (to, subject, message, userName = "Participant", actionUrl = "https://yourdomain.com") => {
+const sendEmail = async (to, subject, message, userName = "Participant", actionUrl = "https://pool-play.herokuapp.com/") => {
     try {
         // Automatically append Google Analytics / GTM UTM tracking parameters
         const separator = actionUrl.includes("?") ? "&" : "?";

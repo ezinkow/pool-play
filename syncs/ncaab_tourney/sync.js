@@ -3,6 +3,9 @@ const db = require("../../models");
 
 const TOURNAMENT_IDS = new Set(["22"]);
 
+//move this to sync
+//const tourneyPickemLockLines = require("./jobs/tourney_pickem/lockLines.js");
+
 async function syncTourneyPickemGames() {
     const { NcaaTourneyGames } = db;
     const url = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?groups=50&limit=306&dates=20260319-20260406";
