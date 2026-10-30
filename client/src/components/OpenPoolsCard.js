@@ -91,7 +91,7 @@ export default function OpenPoolsCard({ isDarkMode = true }) {
                                                 {poolLabel}
                                             </span>
                                         </div>
-                                        <span className="open-pools-card-signup">Sign Up {pool.credits ? `(${pool.credits}cr)` : ""} ➡️ </span>
+                                        <span className="open-pools-card-signup">Sign Up {pool.credits ? `(${pool.credits})` : ""} ➡️ </span>
                                     </div>
 
                                     {/* Right: Integrated Countdown Clock */}
