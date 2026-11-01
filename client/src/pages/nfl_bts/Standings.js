@@ -4,8 +4,8 @@ import useAuth from "../../hooks/useAuth";
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import usePoolTitle from "../../hooks/usePoolTitle";
 
-const NFL_BLUE = "#013369";
-const NFL_RED = "#D50A0A";
+const BLUE = "#013369";
+const RED = "#D50A0A";
 const FALLBACK_BLUE = "#013369";
 
 const DIVISIONS = [
@@ -143,7 +143,7 @@ export default function NflBtsStandings() {
             <div style={{ maxWidth: 1400, margin: "0 auto", padding: "20px 12px", paddingBottom: 80 }}>
 
                 <div style={{ textAlign: "center", marginBottom: 20 }}>
-                    <h2 style={{ color: NFL_BLUE, fontSize: "28px", margin: 0 }}>{poolTitle} Standings</h2>
+                    <h2 style={{ color: BLUE, fontSize: "28px", margin: 0 }}>{poolTitle} Standings</h2>
                     <p style={{ color: "#666", marginTop: 8 }}>Ranked by ATS Record (W-L). Tiebreaker: Over/Under Record.</p>
                 </div>
 
@@ -170,9 +170,9 @@ export default function NflBtsStandings() {
                                     style={{
                                         padding: "8px 14px",
                                         borderRadius: 8,
-                                        border: `2px solid ${NFL_BLUE}`,
-                                        background: isSelected ? NFL_BLUE : "white",
-                                        color: isSelected ? "white" : NFL_BLUE,
+                                        border: `2px solid ${BLUE}`,
+                                        background: isSelected ? BLUE : "white",
+                                        color: isSelected ? "white" : BLUE,
                                         fontWeight: 700,
                                         cursor: "pointer",
                                         fontSize: "13px",
@@ -203,7 +203,7 @@ export default function NflBtsStandings() {
                             }}>
 
                                 <div style={{
-                                    background: division.includes("NFC") ? NFL_BLUE : NFL_RED,
+                                    background: division.includes("NFC") ? BLUE : RED,
                                     color: "white",
                                     padding: "10px 16px",
                                     display: "grid",

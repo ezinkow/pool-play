@@ -3,8 +3,8 @@ import axios from "axios";
 import useAuth from "../../hooks/useAuth";
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 
-const NFL_BLUE = "#013369";
-const NFL_RED = "#D50A0A";
+const BLUE = "#013369";
+const RED = "#D50A0A";
 const GOLD = "#c89d3c";
 const FALLBACK_BLUE = "#013369";
 
@@ -141,7 +141,7 @@ export default function NflBtsMatrix() {
         const meta = teamColorsMap[teamName] || {};
         const logo = meta.logo;
         const bg = meta.secondaryColor || "#cbd5e1";
-        const border = meta.color || NFL_BLUE;
+        const border = meta.color || BLUE;
 
         return (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -168,7 +168,7 @@ export default function NflBtsMatrix() {
 
     const renderResultBadge = (status) => {
         if (status === "win") return <span style={{ color: "#16a34a", fontWeight: 700 }}>Win</span>;
-        if (status === "loss") return <span style={{ color: NFL_RED, fontWeight: 700 }}>Loss</span>;
+        if (status === "loss") return <span style={{ color: RED, fontWeight: 700 }}>Loss</span>;
         if (status === "push") return <span style={{ color: "#ca8a04", fontWeight: 700 }}>Push</span>;
         return <span style={{ color: "#9ca3af" }}>--</span>;
     };
@@ -180,7 +180,7 @@ export default function NflBtsMatrix() {
             <div style={{ maxWidth: 1200, margin: "0 auto", padding: "20px 12px", paddingBottom: 80 }}>
 
                 <div style={{ textAlign: "center", marginBottom: 20 }}>
-                    <h2 style={{ color: NFL_BLUE, fontSize: "28px", margin: 0 }}>Weekly Group Matrix</h2>
+                    <h2 style={{ color: BLUE, fontSize: "28px", margin: 0 }}>Weekly Group Matrix</h2>
                     <p style={{ color: "#666", marginTop: 8 }}>Picks are hidden until individual game kickoff.</p>
                 </div>
 
@@ -206,9 +206,9 @@ export default function NflBtsMatrix() {
                                     style={{
                                         padding: "8px 14px",
                                         borderRadius: 8,
-                                        border: `2px solid ${NFL_BLUE}`,
-                                        background: isSelected ? NFL_BLUE : "white",
-                                        color: isSelected ? "white" : NFL_BLUE,
+                                        border: `2px solid ${BLUE}`,
+                                        background: isSelected ? BLUE : "white",
+                                        color: isSelected ? "white" : BLUE,
                                         fontWeight: 700,
                                         cursor: "pointer",
                                         fontSize: "13px",
@@ -224,7 +224,7 @@ export default function NflBtsMatrix() {
                 )}
 
                 <div style={{ textAlign: "center", marginBottom: 1 }}>
-                    <h3 style={{ color: NFL_BLUE, fontSize: "15px", margin: 0 }}>Select Week:</h3>
+                    <h3 style={{ color: BLUE, fontSize: "15px", margin: 0 }}>Select Week:</h3>
                 </div>
 
                 <div style={{
@@ -251,7 +251,7 @@ export default function NflBtsMatrix() {
                                     padding: "6px 12px",
                                     borderRadius: 6,
                                     border: "1px solid #ddd",
-                                    backgroundColor: currentWeek === i + 1 ? NFL_BLUE : "white",
+                                    backgroundColor: currentWeek === i + 1 ? BLUE : "white",
                                     color: currentWeek === i + 1 ? "white" : "#333",
                                     cursor: "pointer",
                                     fontWeight: 600,
@@ -273,7 +273,7 @@ export default function NflBtsMatrix() {
                         <div style={{ padding: 40, textAlign: "center", color: "#666" }}>No data available for Week {currentWeek} in Room {selectedRoomId}.</div>
                     ) : (
                         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 850 }}>
-                            <thead style={{ backgroundColor: NFL_BLUE, color: "white" }}>
+                            <thead style={{ backgroundColor: BLUE, color: "white" }}>
                                 <tr>
                                     <th style={{ padding: "12px 16px", textAlign: "left", fontSize: 14 }}>Player</th>
                                     <th style={{ padding: "12px 16px", textAlign: "left", fontSize: 14 }}>Assigned Teams</th>
@@ -421,7 +421,7 @@ export default function NflBtsMatrix() {
                                                         return (
                                                             <div key={sIdx} style={{ minHeight: 32, display: "flex", alignItems: "center", justifyContent: "center" }}>
                                                                 {isRevealed || isCurrentUser ? (
-                                                                    <span style={{ color: g.ou_pick ? NFL_BLUE : "#9ca3af" }}>
+                                                                    <span style={{ color: g.ou_pick ? BLUE : "#9ca3af" }}>
                                                                         {ouDisplay || "No Pick"}
                                                                     </span>
                                                                 ) : (

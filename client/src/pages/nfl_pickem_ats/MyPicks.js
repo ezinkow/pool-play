@@ -8,8 +8,8 @@ import AtsPicksSummary from "../../components/picks/AtsPicksSummary";
 import LivePulseIndicator from "../../components/picks/LivePulseIndicator";
 import { calculateAtsPickSummary } from "../../utils/atsPickSummary";
 
-const NFL_BLUE = "#013369";
-const NFL_RED = "#D50A0A";
+const BLUE = "#013369";
+const RED = "#D50A0A";
 const GOLD = "#c89d3c";
 
 export default function NflPickemAtsMyPicks() {
@@ -33,7 +33,7 @@ export default function NflPickemAtsMyPicks() {
                 const map = {};
                 (res.data || []).forEach(t => {
                     map[t.name] = {
-                        color: t.color || t.primary_color || NFL_BLUE,
+                        color: t.color || t.primary_color || BLUE,
                         secondaryColor: t.secondary_color || t.alt_color || t.secondaryColor || "#cbd5e1",
                         logo: t.logo
                     };
@@ -120,7 +120,7 @@ export default function NflPickemAtsMyPicks() {
                     pushes={pushes}
                     weekPoints={weekPoints}
                     overallPoints={overallPoints}
-                    accentColor={NFL_BLUE}
+                    accentColor={BLUE}
                 />
                 <PickPeriodSelector
                     periods={Array.from({ length: 18 }, (_, index) => ({
@@ -129,7 +129,7 @@ export default function NflPickemAtsMyPicks() {
                     }))}
                     value={currentWeek}
                     onChange={setCurrentWeek}
-                    accentColor={NFL_BLUE}
+                    accentColor={BLUE}
                     label="Select week"
                 />
 
@@ -163,10 +163,10 @@ export default function NflPickemAtsMyPicks() {
                             const awayLogo = awayTeamMeta.logo || game.away_logo || null;
                             const homeLogo = homeTeamMeta.logo || game.home_logo || null;
 
-                            const awayColor = awayTeamMeta.color || game.away_color || NFL_BLUE;
+                            const awayColor = awayTeamMeta.color || game.away_color || BLUE;
                             const awaySecondary = awayTeamMeta.secondaryColor || game.away_secondary_color || "#cbd5e1";
 
-                            const homeColor = homeTeamMeta.color || game.home_color || NFL_BLUE;
+                            const homeColor = homeTeamMeta.color || game.home_color || BLUE;
                             const homeSecondary = homeTeamMeta.secondaryColor || game.home_secondary_color || "#cbd5e1";
 
                             const isAwayPicked = pickedTeam === game.away_team;
@@ -187,14 +187,14 @@ export default function NflPickemAtsMyPicks() {
                                 } else if (game.ats_winner === pickedTeam) {
                                     statusBadge = <span style={{ color: "#16a34a", fontWeight: 800, fontSize: "11px" }}>✓ WIN ({isBestBet ? "+2" : "+1"})</span>;
                                 } else {
-                                    statusBadge = <span style={{ color: NFL_RED, fontWeight: 800, fontSize: "11px" }}>✕ LOSS</span>;
+                                    statusBadge = <span style={{ color: RED, fontWeight: 800, fontSize: "11px" }}>✕ LOSS</span>;
                                 }
                             } else if (hasStarted) {
                                 statusBadge = (
                                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                                             <LivePulseIndicator />
-                                            <span style={{ backgroundColor: NFL_RED, color: "white", padding: "1px 5px", borderRadius: 3, fontSize: "9px", fontWeight: 700 }}>LIVE</span>
+                                            <span style={{ backgroundColor: RED, color: "white", padding: "1px 5px", borderRadius: 3, fontSize: "9px", fontWeight: 700 }}>LIVE</span>
                                         </div>
                                         {hasScores && (
                                             <span style={{ fontSize: "11px", fontWeight: 700, color: "#d97706" }}>
@@ -213,7 +213,7 @@ export default function NflPickemAtsMyPicks() {
                             const awaySpreadStr = isAwayFav ? `-${absSpread}` : `+${absSpread}`;
                             const homeSpreadStr = isAwayFav ? `+${absSpread}` : `-${absSpread}`;
 
-                            const pickedPrimary = isAwayPicked ? awayColor : (isHomePicked ? homeColor : NFL_BLUE);
+                            const pickedPrimary = isAwayPicked ? awayColor : (isHomePicked ? homeColor : BLUE);
                             const pickedSecondary = isAwayPicked ? awaySecondary : (isHomePicked ? homeSecondary : "#cbd5e1");
                             const pickedLogo = isAwayPicked ? awayLogo : (isHomePicked ? homeLogo : null);
 

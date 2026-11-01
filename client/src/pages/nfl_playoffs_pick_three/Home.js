@@ -12,8 +12,8 @@ import PoolHomeActions from "../../components/PoolHomeActions";
 import usePoolMetadata from "../../hooks/usePoolMetadata";
 import { isPoolStarted as getIsPoolStarted } from "../../utils/poolStatus";
 
-const NFL_BLUE = "#013369";
-const NFL_RED = "#D50A0A";
+const BLUE = "#013369";
+const RED = "#D50A0A";
 
 export default function NflPlayoffsPickThreeHome() {
   const { user, loading: authLoading, token } = useAuth();
@@ -146,7 +146,7 @@ export default function NflPlayoffsPickThreeHome() {
 
       <div className="container" style={{ textAlign: "center", padding: "20px 16px", boxSizing: "border-box" }}>
 
-        {!activeToken && <PoolLoginPrompt accentColor={NFL_BLUE} />}
+        {!activeToken && <PoolLoginPrompt accentColor={BLUE} />}
         
         <PoolJoinCard
           gameKey="nfl_playoffs_pick_three"
@@ -162,7 +162,7 @@ export default function NflPlayoffsPickThreeHome() {
           customEntryName={customEntryName}
           setCustomEntryName={setCustomEntryName}
           user={user}
-          accentColor={poolMetadata?.accent_color || NFL_BLUE}
+          accentColor={poolMetadata?.accent_color || BLUE}
           joinDescription="Pick one QB, one RB, and one WR each playoff week. Each player can only be selected once all postseason! Multiple entries allowed."
           joinButtonText="Join Playoffs Pick Three"
         />
@@ -176,7 +176,7 @@ export default function NflPlayoffsPickThreeHome() {
         <PoolRulesCard
           title={poolMetadata?.pool_title || "NFL Playoffs Pick Three"}
           rulesHtml={poolMetadata?.rules_html}
-          accentColor={poolMetadata?.accent_color || NFL_RED}
+          accentColor={poolMetadata?.accent_color || RED}
         />
       </div>
 
@@ -187,8 +187,8 @@ export default function NflPlayoffsPickThreeHome() {
         .btn-fb-secondary {
             padding: 14px 28px;
             background-color: transparent;
-            color: ${NFL_BLUE};
-            border: 2px solid ${NFL_BLUE};
+            color: ${BLUE};
+            border: 2px solid ${BLUE};
             border-radius: 8px;
             font-size: 15px;
             font-weight: 700;
@@ -196,7 +196,7 @@ export default function NflPlayoffsPickThreeHome() {
             text-transform: uppercase;
             transition: background-color 0.2s, color 0.2s;
         }
-        .btn-fb-secondary:hover { background-color: ${NFL_BLUE}; color: white; }
+        .btn-fb-secondary:hover { background-color: ${BLUE}; color: white; }
         
         @media (max-width: 576px) {
             .btn-fb-secondary {

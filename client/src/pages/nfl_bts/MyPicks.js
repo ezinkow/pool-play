@@ -4,8 +4,8 @@ import toast, { Toaster } from "react-hot-toast";
 import useAuth from "../../hooks/useAuth";
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 
-const NFL_BLUE = "#013369";
-const NFL_RED = "#D50A0A";
+const BLUE = "#013369";
+const RED = "#D50A0A";
 const GOLD = "#c89d3c";
 
 export default function NflBtsMyPicks() {
@@ -27,7 +27,7 @@ export default function NflBtsMyPicks() {
                 const map = {};
                 (res.data || []).forEach(t => {
                     map[t.name] = {
-                        primaryColor: t.color || t.primary_color || NFL_BLUE,
+                        primaryColor: t.color || t.primary_color || BLUE,
                         secondaryColor: t.secondary_color || t.alt_color || GOLD,
                         logoBg: t.bg_color || t.logo_bg || t.secondary_color || "rgba(255,255,255,0.2)",
                         logo: t.logo
@@ -178,7 +178,7 @@ export default function NflBtsMyPicks() {
         const meta = teamColors[teamName] || {};
         const logo = meta.logo;
         const bg = meta.secondaryColor || "#cbd5e1";
-        const border = meta.primaryColor || NFL_BLUE;
+        const border = meta.primaryColor || BLUE;
 
         return (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -214,7 +214,7 @@ export default function NflBtsMyPicks() {
 
         const { name: assignedTeamName, pick, game } = slotData;
         const assignedMeta = teamColors[assignedTeamName] || {};
-        const assignedPrimary = assignedMeta.primaryColor || NFL_BLUE;
+        const assignedPrimary = assignedMeta.primaryColor || BLUE;
         const assignedSecondary = assignedMeta.secondaryColor || GOLD;
 
         const atsPick = pick.ats_pick || "";
@@ -243,7 +243,7 @@ export default function NflBtsMyPicks() {
 
         const renderStatusBadge = (status) => {
             if (status === "win") return <span style={{ color: "#16a34a", fontWeight: 800, fontSize: "12px" }}>✓ WIN</span>;
-            if (status === "loss") return <span style={{ color: NFL_RED, fontWeight: 800, fontSize: "12px" }}>✕ LOSS</span>;
+            if (status === "loss") return <span style={{ color: RED, fontWeight: 800, fontSize: "12px" }}>✕ LOSS</span>;
             if (status === "push") return <span style={{ color: "#d97706", fontWeight: 800, fontSize: "12px" }}>— PUSH</span>;
             if (game && game.game_date && new Date() >= new Date(game.game_date)) {
                 return <span style={{ color: "#0284c7", fontWeight: 700, fontSize: "12px" }}>In Progress</span>;
@@ -304,13 +304,13 @@ export default function NflBtsMyPicks() {
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                         <div style={{ background: "#f8fafc", padding: "8px 10px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
                             <span style={{ color: "#64748b", display: "block", fontSize: "10px", fontWeight: 700, marginBottom: 2, textTransform: "uppercase" }}>ATS Pick</span>
-                            <span style={{ color: NFL_BLUE, fontSize: "12px", fontWeight: 700, display: "flex", alignItems: "center", gap: 4 }}>
+                            <span style={{ color: BLUE, fontSize: "12px", fontWeight: 700, display: "flex", alignItems: "center", gap: 4 }}>
                                 {renderTeamWithLogo(atsPick, 12)} {spreadDisplay}
                             </span>
                         </div>
                         <div style={{ background: "#f8fafc", padding: "8px 10px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
                             <span style={{ color: "#64748b", display: "block", fontSize: "10px", fontWeight: 700, marginBottom: 2, textTransform: "uppercase" }}>O/U Pick</span>
-                            <span style={{ color: NFL_BLUE, fontSize: "12px", fontWeight: 700 }}>
+                            <span style={{ color: BLUE, fontSize: "12px", fontWeight: 700 }}>
                                 {ouPick ? (ouPick === 'Over' ? '⬆️ Over' : '⬇️ Under') : "None"}
                             </span>
                         </div>
@@ -344,7 +344,7 @@ export default function NflBtsMyPicks() {
                 `}</style>
 
                 <div style={{ textAlign: "center", marginBottom: 24 }}>
-                    <h2 style={{ color: NFL_BLUE, fontSize: "26px", margin: 0 }}>My Beat The Spread History</h2>
+                    <h2 style={{ color: BLUE, fontSize: "26px", margin: 0 }}>My Beat The Spread History</h2>
                     <p style={{ color: "#666", marginTop: 6, fontSize: "14px" }}>
                         Your weekly submitted team picks displayed side-by-side across both assigned teams.
                     </p>
@@ -364,8 +364,8 @@ export default function NflBtsMyPicks() {
                                     key={rId}
                                     onClick={() => setSelectedRoomId(rId)}
                                     style={{
-                                        padding: "8px 14px", borderRadius: 8, border: `2px solid ${NFL_BLUE}`,
-                                        background: isSelected ? NFL_BLUE : "white", color: isSelected ? "white" : NFL_BLUE,
+                                        padding: "8px 14px", borderRadius: 8, border: `2px solid ${BLUE}`,
+                                        background: isSelected ? BLUE : "white", color: isSelected ? "white" : BLUE,
                                         fontWeight: 700, cursor: "pointer", fontSize: "13px"
                                     }}
                                 >
@@ -390,9 +390,9 @@ export default function NflBtsMyPicks() {
                     const meta1 = teamColors[firstTeam1] || {};
                     const meta2 = teamColors[firstTeam2] || {};
 
-                    const col1Primary = meta1.primaryColor || NFL_BLUE;
+                    const col1Primary = meta1.primaryColor || BLUE;
                     const col1Secondary = meta1.secondaryColor || GOLD;
-                    const col2Primary = meta2.primaryColor || NFL_BLUE;
+                    const col2Primary = meta2.primaryColor || BLUE;
                     const col2Secondary = meta2.secondaryColor || GOLD;
 
                     return (
@@ -454,7 +454,7 @@ export default function NflBtsMyPicks() {
                                         boxShadow: "0 4px 16px rgba(0,0,0,0.08)", border: "1px solid #e2e8f0", overflow: "hidden"
                                     }}>
                                         <div style={{
-                                            background: NFL_BLUE, color: "white", padding: "10px 20px",
+                                            background: BLUE, color: "white", padding: "10px 20px",
                                             display: "flex", justifyContent: "space-between", alignItems: "center"
                                         }}>
                                             <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 800, letterSpacing: "0.5px" }}>

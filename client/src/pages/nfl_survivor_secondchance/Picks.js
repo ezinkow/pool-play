@@ -10,7 +10,7 @@ import PoolEmoji from "../../components/PoolEmoji";
 const BLUE = "#013369";
 const RED = "#D50A0A";
 const GOLD = "#c89d3c";
-const TOTAL_NFL_WEEKS = 18;
+const TOTAL_WEEKS = 18;
 
 export default function NflSurvivorSecondChancePicks() {
     const { user, loading: authLoading } = useAuth();
@@ -112,7 +112,7 @@ export default function NflSurvivorSecondChancePicks() {
     }, [user, currentWeek]);
 
     const handleWeekChange = (targetWeek) => {
-        if (targetWeek > Math.max(maxAvailableWeek, TOTAL_NFL_WEEKS)) {
+        if (targetWeek > Math.max(maxAvailableWeek, TOTAL_WEEKS)) {
             toast.error("You cannot look ahead or make picks for future weeks!");
             return;
         }
@@ -210,16 +210,16 @@ export default function NflSurvivorSecondChancePicks() {
                         <SurvivorWeekSelector
                             currentWeek={currentWeek}
                             maxAvailableWeek={maxAvailableWeek}
-                            totalWeeks={TOTAL_NFL_WEEKS}
+                            totalWeeks={TOTAL_WEEKS}
                             firstWeek={6}
                             onWeekChange={handleWeekChange}
-                            accentColor={NFL_BLUE}
+                            accentColor={BLUE}
                         />
                         <SurvivorSelectionBanner
                             week={currentWeek}
                             team={currentWeekPick}
                             teamMeta={pickedTeamMeta}
-                            accentColor={NFL_BLUE}
+                            accentColor={BLUE}
                         />
 
                         {/* Games List Container */}

@@ -8,8 +8,8 @@ import PickSortSelect from "../../components/picks/PickSortSelect";
 import ClearPicksButton from "../../components/picks/ClearPicksButton";
 import PoolEmoji from "../../components/PoolEmoji";
 
-const NFL_BLUE = "#013369";
-const NFL_RED = "#D50A0A";
+const BLUE = "#013369";
+const RED = "#D50A0A";
 const GOLD = "#c89d3c";
 
 export default function NflPickemAtsPicks() {
@@ -328,7 +328,7 @@ export default function NflPickemAtsPicks() {
                     paddingRight: "8px"
                 }}>
                     <div style={{ textAlign: "center" }}>
-                        <h2 style={{ color: NFL_BLUE, fontSize: "19px", margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontWeight: 800 }}>
+                        <h2 style={{ color: BLUE, fontSize: "19px", margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontWeight: 800 }}>
                             <PoolEmoji gameKey="nfl_pickem_ats" /> NFL Pick'em ATS <PoolEmoji gameKey="nfl_pickem_ats" />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
@@ -386,7 +386,7 @@ export default function NflPickemAtsPicks() {
                                 padding: "6px 10px",
                                 borderRadius: 6,
                                 border: "1px solid #ddd",
-                                backgroundColor: currentWeek === i + 1 ? NFL_BLUE : "white",
+                                backgroundColor: currentWeek === i + 1 ? BLUE : "white",
                                 color: currentWeek === i + 1 ? "white" : "#333",
                                 cursor: "pointer",
                                 fontWeight: 600,
@@ -445,9 +445,9 @@ export default function NflPickemAtsPicks() {
                                             key={action.key}
                                             onClick={() => handleSelectAll(action.key)}
                                             style={{
-                                                background: active ? NFL_BLUE : "#f1f5f9",
+                                                background: active ? BLUE : "#f1f5f9",
                                                 color: active ? "white" : "#334155",
-                                                border: active ? `1px solid ${NFL_BLUE}` : "1px solid #cbd5e1",
+                                                border: active ? `1px solid ${BLUE}` : "1px solid #cbd5e1",
                                                 padding: "6px 4px",
                                                 borderRadius: 6,
                                                 fontSize: "11px",
@@ -556,7 +556,7 @@ export default function NflPickemAtsPicks() {
                                 }}>
                                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 4 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap", minWidth: 0, flex: 1 }}>
-                                            <span className={`pick-game-card-date${hasStarted ? " is-live" : ""}`} style={{ fontSize: "10px", color: hasStarted ? NFL_RED : "#000000", fontWeight: 700, textTransform: "uppercase", flexShrink: 0 }}>
+                                            <span className={`pick-game-card-date${hasStarted ? " is-live" : ""}`} style={{ fontSize: "10px", color: hasStarted ? RED : "#000000", fontWeight: 700, textTransform: "uppercase", flexShrink: 0 }}>
                                                 {gameHeaderLabel}
                                             </span>
 
@@ -589,7 +589,7 @@ export default function NflPickemAtsPicks() {
                                                     </span>
                                                 )}
                                             </span>
-                                            {isLocked && <span style={{ fontSize: "9px", color: NFL_RED, fontWeight: 700 }}>🔒</span>}
+                                            {isLocked && <span style={{ fontSize: "9px", color: RED, fontWeight: 700 }}>🔒</span>}
                                         </div>
 
                                         <div style={{ flexShrink: 0 }}>
