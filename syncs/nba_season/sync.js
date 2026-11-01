@@ -230,25 +230,8 @@ async function processMatchup(m) {
         } else {
             let payloadToUpdate = { ...m };
 
-            const now = new Date();
-            const gameDate = existingGame.game_date ? new Date(existingGame.game_date) : null;
-
-            if (gameDate) {
-                const hoursUntilKickoff = (gameDate.getTime() - now.getTime()) / (1000 * 60 * 60);
-                const isWithin48Hours = hoursUntilKickoff <= 48;
-
-                if (isWithin48Hours) {
-                    payloadToUpdate.spread = existingGame.spread;
-                    payloadToUpdate.adjusted_spread = existingGame.adjusted_spread;
-                    payloadToUpdate.spread_odds = existingGame.spread_odds;
-                    payloadToUpdate.away_spread_odds = existingGame.away_spread_odds;
-                    payloadToUpdate.over_under = existingGame.over_under;
-                    payloadToUpdate.favorite = existingGame.favorite;
-                } else {
-                    console.log(`[NBA Sync] 🔄 Game ID ${m.id} is > 48 hours out. Updating live spread to: ${m.spread}`);
-                }
-            }
-
+            // 🕒 Lines will continue to update dynamically up until tip-off for all days.
+            // If the game has already started (or is final), we only lock down scoring / result processing.
             payloadToUpdate.status = m.status;
             payloadToUpdate.live_status = m.live_status;
             payloadToUpdate.home_score = m.home_score;
@@ -258,8 +241,9 @@ async function processMatchup(m) {
             const isFinal = statusType === "STATUS_FINAL" || statusType === "Final" || statusType === "completed" || statusType === "FINAL" || (payloadToUpdate.live_status && payloadToUpdate.live_status.toLowerCase().includes("final"));
 
             if (isFinal && payloadToUpdate.home_score !== null && payloadToUpdate.away_score !== null) {
-                const lockedSpread = existingGame.adjusted_spread !== null ? existingGame.adjusted_spread : existingGame.spread;
-                const lockedFavorite = existingGame.favorite;
+                // For final game outcome calculations, utilize the current/latest spread payload values
+                const lockedSpread = payloadToUpdate.adjusted_spread !== null ? payloadToUpdate.adjusted_spread : payloadToUpdate.spread;
+                const lockedFavorite = payloadToUpdate.favorite;
 
                 const gameObjForCalc = {
                     ...payloadToUpdate,
@@ -274,7 +258,7 @@ async function processMatchup(m) {
             await existingGame.update(payloadToUpdate);
         }
     } catch (err) {
-        console.error(`[NBA sync] ❌ Error saving matchup Week ${m.week} (${m.away_team} @ ${m.home_team}):`, err.message);
+        console.error(`[NBA sync] Error saving matchup Week ${m.week} (${m.away_team} @ ${m.home_team}):`, err.message);
     }
 }
 
@@ -337,11 +321,9 @@ async function syncTeamRecords() {
         for (const team of teams) {
             if (!team.team_id) continue;
             try {
-                // Target the overall team record endpoint (using type 2 regular season or general records list)
                 const recordUrl = `http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/types/2/teams/${team.team_id}/record?lang=en&region=us`;
                 const { data } = await axios.get(recordUrl, { timeout: 10000 });
 
-                // Look for the overall record entry (usually type 'total' or 'overall', or fallback to the first item's summary)
                 let overallSummary = "";
                 const recordsList = Array.isArray(data) ? data : (data.items || data.records || []);
 
@@ -349,7 +331,6 @@ async function syncTeamRecords() {
                 if (overallRec) {
                     overallSummary = overallRec.summary || overallRec.displayValue;
                 } else if (recordsList.length > 0) {
-                    // Fallback to the first record summary found if overall isn't explicitly named
                     overallSummary = recordsList[0].summary || recordsList[0].displayValue;
                 } else if (data.summary) {
                     overallSummary = data.summary;
@@ -375,8 +356,7 @@ async function evaluateSurvivorResults() {
         const allGames = await NbaRegularSeasonGames.findAll();
         if (!allGames || allGames.length === 0) return;
 
-        // 1. Map all games by week and team to track total games vs completed games
-        const weekTeamGames = {}; // { week: { teamName: [ { status, winner, home_team, away_team }, ... ] } }
+        const weekTeamGames = {}; 
 
         allGames.forEach(game => {
             if (!game.week) return;
@@ -418,44 +398,29 @@ async function evaluateSurvivorResults() {
                 const teamGames = weekTeamGames[wk]?.[pick.team_name] || [];
                 if (teamGames.length === 0) continue;
 
-                // Check if ALL games for this team in this week are final
                 const allGamesFinal = teamGames.every(g => {
                     const st = (g.status || "").toUpperCase();
                     return st === "STATUS_FINAL" || st === "FINAL" || st === "COMPLETED";
                 });
 
                 if (!allGamesFinal) {
-                    // Team still has games left this week/weekend! Do not eliminate yet.
                     pick.status = "pending";
                     await pick.save();
                     continue;
                 }
 
-                // All games are final for the week. Calculate aggregate or final game outcome.
-                // In NBA survivor, if they play multiple games, did they win at least one / avoid a total sweep loss, 
-                // or check standard win/loss. Let's look at individual outcomes: if they lost *all* games or if any loss seals elimination, 
-                // typically a survivor pick requires a win. Let's aggregate wins vs losses across their games that week.
                 let hasWonAny = false;
-                let hasLostAll = true;
 
                 teamGames.forEach(g => {
                     if (g.winner === pick.team_name) {
                         hasWonAny = true;
-                        hasLostAll = false;
-                    } else if (g.winner && g.winner !== "PUSH") {
-                        // They lost this specific game
-                    } else {
-                        // Push counts as not a clean win, but let's check standard logic
                     }
                 });
 
-                // If they won at least one game during the week's slate, they survive! 
-                // (Alternatively, adjust if your pool requires winning a specific matchup; usually avoiding a loss or winning at least one game keeps them alive).
                 if (hasWonAny) {
                     pick.status = "win";
                     await pick.save();
                 } else {
-                    // They lost all games scheduled for that week
                     pick.status = "loss";
                     await pick.save();
 
@@ -473,64 +438,6 @@ async function evaluateSurvivorResults() {
         console.log("[NBA Survivor] Automated eliminations evaluated successfully with multi-game weekend protection.");
     } catch (err) {
         console.error("[NBA Survivor] Error evaluating automated survivor outcomes:", err);
-    }
-}
-
-async function processMatchup(m) {
-    const { NbaRegularSeasonGames } = db;
-    try {
-        const existingGame = await NbaRegularSeasonGames.findOne({
-            where: { id: m.id }
-        });
-
-        if (!existingGame) {
-            await NbaRegularSeasonGames.create(m);
-        } else {
-            let payloadToUpdate = { ...m };
-
-            const now = new Date();
-            const gameDate = existingGame.game_date ? new Date(existingGame.game_date) : null;
-
-            if (gameDate) {
-                const hoursUntilKickoff = (gameDate.getTime() - now.getTime()) / (1000 * 60 * 60);
-                const isWithin48Hours = hoursUntilKickoff <= 48;
-
-                if (isWithin48Hours) {
-                    payloadToUpdate.spread = existingGame.spread;
-                    payloadToUpdate.adjusted_spread = existingGame.adjusted_spread;
-                    payloadToUpdate.spread_odds = existingGame.spread_odds;
-                    payloadToUpdate.away_spread_odds = existingGame.away_spread_odds;
-                    payloadToUpdate.over_under = existingGame.over_under;
-                    payloadToUpdate.favorite = existingGame.favorite;
-                }
-            }
-
-            payloadToUpdate.status = m.status;
-            payloadToUpdate.live_status = m.live_status;
-            payloadToUpdate.home_score = m.home_score;
-            payloadToUpdate.away_score = m.away_score;
-
-            const statusType = payloadToUpdate.status;
-            const isFinal = statusType === "STATUS_FINAL" || statusType === "Final" || statusType === "completed" || statusType === "FINAL" || (payloadToUpdate.live_status && payloadToUpdate.live_status.toLowerCase().includes("final"));
-
-            if (isFinal && payloadToUpdate.home_score !== null && payloadToUpdate.away_score !== null) {
-                const lockedSpread = existingGame.adjusted_spread !== null ? existingGame.adjusted_spread : existingGame.spread;
-                const lockedFavorite = existingGame.favorite;
-
-                const gameObjForCalc = {
-                    ...payloadToUpdate,
-                    spread: lockedSpread,
-                    adjusted_spread: lockedSpread,
-                    favorite: lockedFavorite
-                };
-                const calculatedOutcomes = calculateGameOutcomes(gameObjForCalc, payloadToUpdate.home_score, payloadToUpdate.away_score);
-                payloadToUpdate = { ...payloadToUpdate, ...calculatedOutcomes };
-            }
-
-            await existingGame.update(payloadToUpdate);
-        }
-    } catch (err) {
-        console.error(`[NBA sync] Error saving matchup Week ${m.week} (${m.away_team} @ ${m.home_team}):`, err.message);
     }
 }
 
