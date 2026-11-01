@@ -10,13 +10,13 @@ import PoolEmoji from "../../components/PoolEmoji";
 const BLUE = "#013369";
 const RED = "#D50A0A";
 const GOLD = "#c89d3c";
-const TOTAL_WEEKS = 18;
+const TOTAL_NFL_WEEKS = 18;
 
 export default function NflSurvivorSecondChancePicks() {
     const { user, loading: authLoading } = useAuth();
-    // Initialize starting week at 6
-    const [currentWeek, setCurrentWeek] = useState(6);
-    const [maxAvailableWeek, setMaxAvailableWeek] = useState(6);
+    // Initialize starting week at 8
+    const [currentWeek, setCurrentWeek] = useState(8);
+    const [maxAvailableWeek, setMaxAvailableWeek] = useState(8);
     const [games, setGames] = useState([]);
     const [userPicks, setUserPicks] = useState({});
     const [usedTeams, setUsedTeams] = useState([]);
@@ -26,21 +26,21 @@ export default function NflSurvivorSecondChancePicks() {
 
     const token = localStorage.getItem("token");
 
-    // Fetch pool settings & active current week on mount (enforcing minimum week 6)
+    // Fetch pool settings & active current week on mount (enforcing minimum week 8)
     useEffect(() => {
         if (!token) return;
         axios.get("/api/nfl_regular_season/settings", {
             headers: { Authorization: `Bearer ${token}` }
         })
             .then(res => {
-                const activeWk = Math.max(6, res.data.current_week || 6);
+                const activeWk = Math.max(8, res.data.current_week || 8);
                 setCurrentWeek(activeWk);
                 setMaxAvailableWeek(activeWk);
             })
             .catch(err => {
                 console.error("Failed to load survivor settings", err);
-                setCurrentWeek(6);
-                setMaxAvailableWeek(6);
+                setCurrentWeek(8);
+                setMaxAvailableWeek(8);
             });
     }, [token]);
 
@@ -112,7 +112,7 @@ export default function NflSurvivorSecondChancePicks() {
     }, [user, currentWeek]);
 
     const handleWeekChange = (targetWeek) => {
-        if (targetWeek > Math.max(maxAvailableWeek, TOTAL_WEEKS)) {
+        if (targetWeek > Math.max(maxAvailableWeek, TOTAL_NFL_WEEKS)) {
             toast.error("You cannot look ahead or make picks for future weeks!");
             return;
         }
@@ -210,8 +210,8 @@ export default function NflSurvivorSecondChancePicks() {
                         <SurvivorWeekSelector
                             currentWeek={currentWeek}
                             maxAvailableWeek={maxAvailableWeek}
-                            totalWeeks={TOTAL_WEEKS}
-                            firstWeek={6}
+                            totalWeeks={TOTAL_NFL_WEEKS}
+                            firstWeek={8}
                             onWeekChange={handleWeekChange}
                             accentColor={BLUE}
                         />

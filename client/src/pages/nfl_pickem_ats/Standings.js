@@ -7,8 +7,8 @@ import PickemStandingsBoard from "../../components/picks/PickemStandingsBoard";
 import rankPickemStandings from "../../utils/rankPickemStandings";
 import usePoolTitle from "../../hooks/usePoolTitle";
 
-const BLUE = "#013369";
-const RED = "#D50A0A";
+const NFL_BLUE = "#013369";
+const NFL_RED = "#D50A0A";
 
 export default function NflPickemAtsStandings() {
     const { user: currentUser } = useAuth();
@@ -45,7 +45,7 @@ export default function NflPickemAtsStandings() {
             <div style={{ maxWidth: "900px", margin: "0 auto", padding: "8px", paddingBottom: '100px' }}>
                 <Toaster />
                 <div style={{ textAlign: "center", marginBottom: 20 }}>
-                    <h2 style={{ color: BLUE, fontWeight: 900, fontSize: "26px", margin: 0 }}>{poolTitle} Standings</h2>
+                    <h2 style={{ color: NFL_BLUE, fontWeight: 900, fontSize: "26px", margin: 0 }}>{poolTitle} Standings</h2>
                     <p style={{ color: "#666", marginTop: 6, fontSize: "14px" }}>
                         Leaderboard ranked by total points (Best Bets count for 2 points).
                     </p>
@@ -53,8 +53,8 @@ export default function NflPickemAtsStandings() {
                 <PickemStandingsBoard
                     standings={rankedStandings}
                     currentUser={currentUser}
-                    accentColor={BLUE}
-                    lossColor={RED}
+                    accentColor={NFL_BLUE}
+                    lossColor={NFL_RED}
                 />
             </div>
         </PoolGatekeeper>

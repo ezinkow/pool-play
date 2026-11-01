@@ -5,9 +5,9 @@ import useAuth from "../../hooks/useAuth";
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import PoolEmoji from "../../components/PoolEmoji";
 
-const BLUE = "#013369";
+const NFL_BLUE = "#013369";
 const GOLD = "#c89d3c";
-const RED = "#D50A0A";
+const NFL_RED = "#D50A0A";
 
 export default function NflPlayoffsPickThreePicks() {
   const { user, loading: authLoading } = useAuth();
@@ -125,7 +125,7 @@ export default function NflPlayoffsPickThreePicks() {
         <Toaster />
 
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <h2 style={{ color: BLUE, fontSize: "24px", margin: 0, fontWeight: 800 }}>
+          <h2 style={{ color: NFL_BLUE, fontSize: "24px", margin: 0, fontWeight: 800 }}>
             <PoolEmoji gameKey="nfl_playoffs_pick_three" /> Playoffs Pick Three <PoolEmoji gameKey="nfl_playoffs_pick_three" />
           </h2>
           <p style={{ color: "var(--text-secondary, #64748b)", marginTop: 4, fontSize: "13px" }}>
@@ -172,8 +172,8 @@ export default function NflPlayoffsPickThreePicks() {
                   style={{
                     padding: "6px 12px",
                     borderRadius: 6,
-                    border: `1px solid ${currentWeek === w ? BLUE : "var(--border-color, #cbd5e1)"}`,
-                    backgroundColor: currentWeek === w ? BLUE : "var(--bg-primary, white)",
+                    border: `1px solid ${currentWeek === w ? NFL_BLUE : "var(--border-color, #cbd5e1)"}`,
+                    backgroundColor: currentWeek === w ? NFL_BLUE : "var(--bg-primary, white)",
                     color: currentWeek === w ? "white" : "var(--text-primary)",
                     cursor: "pointer",
                     fontWeight: 700,
@@ -199,7 +199,7 @@ export default function NflPlayoffsPickThreePicks() {
             ].map(({ pos, label, options, current }) => (
               <div key={pos} style={{ background: "var(--bg-secondary, white)", borderRadius: 12, padding: 20, boxShadow: "0 4px 12px rgba(0,0,0,0.05)", border: "1px solid var(--border-color, #e2e8f0)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <h3 style={{ margin: 0, fontSize: "16px", color: BLUE, fontWeight: 800 }}>{label}</h3>
+                  <h3 style={{ margin: 0, fontSize: "16px", color: NFL_BLUE, fontWeight: 800 }}>{label}</h3>
                   {current && (
                     <span style={{ fontSize: "12px", background: "#dcfce7", color: "#166534", padding: "2px 8px", borderRadius: 4, fontWeight: 700 }}>
                       Selected: {current.name} ({current.team})
@@ -237,7 +237,7 @@ export default function NflPlayoffsPickThreePicks() {
                             <div style={{ fontSize: "11px", color: "var(--text-secondary, #64748b)" }}>{player.team} vs {player.opponent || "—"}</div>
                           </div>
                           {isUsed && (
-                            <span style={{ fontSize: "10px", fontWeight: 800, color: RED, background: "#fee2e2", padding: "1px 4px", borderRadius: 3 }}>USED</span>
+                            <span style={{ fontSize: "10px", fontWeight: 800, color: NFL_RED, background: "#fee2e2", padding: "1px 4px", borderRadius: 3 }}>USED</span>
                           )}
                           {isSelected && (
                             <span style={{ fontSize: "12px", fontWeight: 800, color: GOLD }}>★</span>
@@ -256,7 +256,7 @@ export default function NflPlayoffsPickThreePicks() {
                 onClick={handleSavePicks}
                 disabled={saving}
                 style={{
-                  backgroundColor: BLUE,
+                  backgroundColor: NFL_BLUE,
                   color: "white",
                   padding: "14px 36px",
                   borderRadius: 8,

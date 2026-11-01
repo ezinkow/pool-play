@@ -5,7 +5,7 @@ import useAuth from "../../hooks/useAuth";
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import SurvivorPickHistory from "../../components/picks/SurvivorPickHistory";
 
-const BLUE = "#013369";
+const NFL_BLUE = "#013369";
 
 export default function NflSurvivorSecondChanceMyPicks() {
     const { user, loading: authLoading } = useAuth();
@@ -23,7 +23,7 @@ export default function NflSurvivorSecondChanceMyPicks() {
                 const map = {};
                 (res.data || []).forEach(team => {
                     map[team.name] = {
-                        primaryColor: team.color || team.primary_color || BLUE,
+                        primaryColor: team.color || team.primary_color || NFL_BLUE,
                         secondaryColor: team.secondary_color || team.alt_color || "#64748b",
                         logo: team.logo
                     };

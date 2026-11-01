@@ -2,8 +2,8 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
-const BLUE = "#013369";
-const RED = "#D50A0A";
+const NFL_BLUE = "#013369";
+const NFL_RED = "#D50A0A";
 
 export default function AdminTeamRandomizer() {
     const [selectedRoom, setSelectedRoom] = useState(1);
@@ -68,13 +68,13 @@ export default function AdminTeamRandomizer() {
 
     return (
         <div style={{ padding: "24px", background: "white", borderRadius: "12px", boxShadow: "0 2px 10px rgba(0,0,0,0.05)", margin: "20px auto", maxWidth: "600px", textAlign: "center" }}>
-            <h3 style={{ color: BLUE, marginTop: 0 }}>🎲 Room Team Assignment Randomizer</h3>
+            <h3 style={{ color: NFL_BLUE, marginTop: 0 }}>🎲 Room Team Assignment Randomizer</h3>
             <p style={{ fontSize: "14px", color: "#666", marginBottom: "20px" }}>
                 Randomly assign 1 NFC and 1 AFC team per user for an individual room (requires 16 players).
             </p>
 
             <div style={{ marginBottom: "16px" }}>
-                <label style={{ fontWeight: "bold", color: BLUE, marginRight: "10px" }}>Select Room:</label>
+                <label style={{ fontWeight: "bold", color: NFL_BLUE, marginRight: "10px" }}>Select Room:</label>
                 <select
                     value={selectedRoom}
                     onChange={(e) => setSelectedRoom(Number(e.target.value))}
@@ -88,7 +88,7 @@ export default function AdminTeamRandomizer() {
             {/* Room Participant Counter Display */}
             <div style={{ marginBottom: "24px", fontSize: "14px", fontWeight: "600", color: "#475569" }}>
                 Current Room Capacity:{" "}
-                <span style={{ color: entryCounts[selectedRoom] === 16 ? "#16a34a" : BLUE }}>
+                <span style={{ color: entryCounts[selectedRoom] === 16 ? "#16a34a" : NFL_BLUE }}>
                     {fetchingCount ? "Loading..." : `${entryCounts[selectedRoom]} / 16 entries joined`}
                 </span>
             </div>
@@ -97,7 +97,7 @@ export default function AdminTeamRandomizer() {
                 onClick={handleRandomizeRoom}
                 disabled={loading || fetchingCount || entryCounts[selectedRoom] === 0}
                 style={{
-                    backgroundColor: RED,
+                    backgroundColor: NFL_RED,
                     color: "white",
                     border: "none",
                     padding: "12px 24px",

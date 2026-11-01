@@ -12,8 +12,8 @@ import PoolHomeActions from "../../components/PoolHomeActions";
 import usePoolMetadata from "../../hooks/usePoolMetadata";
 import { isPoolStarted as getIsPoolStarted } from "../../utils/poolStatus";
 
-const BLUE = "#013369";
-const RED = "#D50A0A";
+const NFL_BLUE = "#013369";
+const NFL_RED = "#D50A0A";
 const WHITE = "#FFFFFF";
 
 export default function NflPickemAtsHome() {
@@ -137,7 +137,7 @@ export default function NflPickemAtsHome() {
 
       <div className="container" style={{ textAlign: "center", padding: "20px 16px", boxSizing: "border-box" }}>
 
-        {!activeToken && <PoolLoginPrompt accentColor={BLUE} />}
+        {!activeToken && <PoolLoginPrompt accentColor={NFL_BLUE} />}
 
         <PoolJoinCard
           gameKey="nfl_pickem_ats"
@@ -152,7 +152,7 @@ export default function NflPickemAtsHome() {
           customEntryName={customEntryName}
           setCustomEntryName={setCustomEntryName}
           user={user}
-          accentColor={poolMetadata?.accent_color || BLUE}
+          accentColor={poolMetadata?.accent_color || NFL_BLUE}
           joinDescription="Pick every game against the spread each week and select your 3 Best Bets."
           joinButtonText="Join ATS Pick'em Pool"
         />
@@ -166,7 +166,7 @@ export default function NflPickemAtsHome() {
         <PoolRulesCard
           title={poolMetadata?.pool_title || "Standard ATS Pick'em"}
           rulesHtml={poolMetadata?.rules_html}
-          accentColor={poolMetadata?.accent_color || RED}
+          accentColor={poolMetadata?.accent_color || NFL_RED}
         />
       </div>
 
@@ -174,8 +174,8 @@ export default function NflPickemAtsHome() {
         .btn-fb-secondary {
             padding: 14px 28px;
             background-color: transparent;
-            color: ${BLUE};
-            border: 2px solid ${BLUE};
+            color: ${NFL_BLUE};
+            border: 2px solid ${NFL_BLUE};
             border-radius: 8px;
             font-size: 15px;
             font-weight: 700;
@@ -183,7 +183,7 @@ export default function NflPickemAtsHome() {
             text-transform: uppercase;
             transition: background-color 0.2s, color 0.2s;
         }
-        .btn-fb-secondary:hover { background-color: ${BLUE}; color: white; }
+        .btn-fb-secondary:hover { background-color: ${NFL_BLUE}; color: white; }
         
         @media (max-width: 576px) {
             .btn-fb-secondary {

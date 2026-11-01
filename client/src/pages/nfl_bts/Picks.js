@@ -7,8 +7,8 @@ import PoolEmoji from "../../components/PoolEmoji";
 
 const FALLBACK_BLUE = "#013369";
 const GOLD = "#c89d3c";
-const BLUE = "#013369";
-const RED = "#D50A0A";
+const NFL_BLUE = "#013369";
+const NFL_RED = "#D50A0A";
 
 export default function NflBtsPicks() {
     const { user, loading: authLoading } = useAuth();
@@ -330,7 +330,7 @@ export default function NflBtsPicks() {
                             <div style={{ className:"page-content",fontSize: 11, color: "#d97706", fontWeight: 700 }}>
                                 Kickoff: {matchupData.game_date ? `${new Date(matchupData.game_date).toLocaleDateString()} at ${new Date(matchupData.game_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : "TBD"}
                             </div>
-                            {isKickoffPassed && <span style={{ fontSize: "10px", color: RED, fontWeight: 700 }}>🔒 Locked</span>}
+                            {isKickoffPassed && <span style={{ fontSize: "10px", color: NFL_RED, fontWeight: 700 }}>🔒 Locked</span>}
                         </div>
 
                         <div style={{ className:"page-content",display: "flex", alignItems: "center", gap: 6, fontSize: "11px", fontWeight: 600, background: "#f8fafc", padding: "6px 8px", borderRadius: 8, marginBottom: 12, border: "1px solid #e2e8f0" }}>
@@ -448,7 +448,7 @@ export default function NflBtsPicks() {
 
                     {/* Header Title Section */}
                     <div style={{ className:"page-content",textAlign: "center", marginBottom: 20 }}>
-                        <h2 style={{ color: BLUE, fontSize: "22px", margin: "0 0 4px 0", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontWeight: 800 }}>
+                        <h2 style={{ color: NFL_BLUE, fontSize: "22px", margin: "0 0 4px 0", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontWeight: 800 }}>
                             <PoolEmoji gameKey="nfl_bts" /> NFL Beat The Spread <PoolEmoji gameKey="nfl_bts" />
                         </h2>
                         <p style={{ color: "#64748b", margin: 0, fontSize: "12px" }}>
@@ -479,7 +479,7 @@ export default function NflBtsPicks() {
                                     padding: "6px 10px",
                                     borderRadius: 6,
                                     border: "1px solid #ddd",
-                                    backgroundColor: currentWeek === i + 1 ? BLUE : "white",
+                                    backgroundColor: currentWeek === i + 1 ? NFL_BLUE : "white",
                                     color: currentWeek === i + 1 ? "white" : "#333",
                                     cursor: "pointer",
                                     fontWeight: 600,
@@ -492,7 +492,7 @@ export default function NflBtsPicks() {
                         ))}
                     </div>
 
-                    <h3 style={{ fontSize: "16px", color: BLUE, textAlign: "center", marginBottom: 20, fontWeight: 700 }}>
+                    <h3 style={{ fontSize: "16px", color: NFL_BLUE, textAlign: "center", marginBottom: 20, fontWeight: 700 }}>
                         Week {currentWeek} Team Matchups
                     </h3>
 

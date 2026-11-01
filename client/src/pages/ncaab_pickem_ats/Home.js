@@ -12,8 +12,8 @@ import PoolHomeActions from "../../components/PoolHomeActions";
 import usePoolMetadata from "../../hooks/usePoolMetadata";
 import { isPoolStarted as getIsPoolStarted } from "../../utils/poolStatus";
 
-const NCAA_BLUE = "#009CDE";
-const NCAA_DARK_BLUE = "#002855";
+const BLUE = "#009CDE";
+const DARK_BLUE = "#002855";
 const WHITE = "#FFFFFF";
 
 export default function NcaabPickemAtsHome() {
@@ -154,7 +154,7 @@ export default function NcaabPickemAtsHome() {
       )}
       <div className="container" style={{ textAlign: "center", padding: "20px 16px", boxSizing: "border-box" }}>
 
-        {!activeToken && <PoolLoginPrompt accentColor={NCAA_BLUE} />}
+        {!activeToken && <PoolLoginPrompt accentColor={BLUE} />}
 
         <PoolJoinCard
           gameKey="ncaab_pickem_ats"
@@ -168,7 +168,12 @@ export default function NcaabPickemAtsHome() {
           customEntryName={customEntryName}
           setCustomEntryName={setCustomEntryName}
           user={user}
-          accentColor={poolMetadata?.accent_color || NCAA_BLUE}
+          // Fix: Ensure accentColor falls back correctly if poolMetadata.accent_color is white or empty
+          accentColor={
+            poolMetadata?.accent_color && poolMetadata.accent_color !== "#FFFFFF" && poolMetadata.accent_color !== "white"
+              ? poolMetadata.accent_color
+              : BLUE
+          }
           poolEmoji={poolMetadata?.emoji}
           joinDescription="Pick 15 weekend games (Friday–Sunday) against the spread from Power 4 conferences each week, including your 3 Best Bets and up to 3 must-picks."
           joinButtonText="Join NCAAB ATS Pick'em Pool"
@@ -183,7 +188,7 @@ export default function NcaabPickemAtsHome() {
         <PoolRulesCard
           title={poolMetadata?.pool_title || "NCAAB ATS Pick'em"}
           rulesHtml={poolMetadata?.rules_html}
-          accentColor={poolMetadata?.accent_color || NCAA_DARK_BLUE}
+          accentColor={poolMetadata?.accent_color || DARK_BLUE}
         />
       </div>
 
@@ -191,8 +196,8 @@ export default function NcaabPickemAtsHome() {
         .btn-fb-secondary {
             padding: 14px 28px;
             background-color: transparent;
-            color: ${NCAA_BLUE};
-            border: 2px solid ${NCAA_BLUE};
+            color: ${BLUE};
+            border: 2px solid ${BLUE};
             border-radius: 8px;
             font-size: 15px;
             font-weight: 700;
@@ -200,7 +205,7 @@ export default function NcaabPickemAtsHome() {
             text-transform: uppercase;
             transition: background-color 0.2s, color 0.2s;
         }
-        .btn-fb-secondary:hover { background-color: ${NCAA_BLUE}; color: white; }
+        .btn-fb-secondary:hover { background-color: ${BLUE}; color: white; }
         
         @media (max-width: 576px) {
             .btn-fb-secondary {

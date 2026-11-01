@@ -5,7 +5,7 @@ import useAuth from "../../hooks/useAuth";
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import PoolEmoji from "../../components/PoolEmoji";
 
-const BLUE = "#013369";
+const NFL_BLUE = "#013369";
 const GOLD = "#c89d3c";
 
 export default function NflPlayoffsPickThreeStandings() {
@@ -49,7 +49,7 @@ export default function NflPlayoffsPickThreeStandings() {
         <Toaster />
 
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <h2 style={{ color: BLUE, fontSize: "24px", margin: 0, fontWeight: 800 }}>
+          <h2 style={{ color: NFL_BLUE, fontSize: "24px", margin: 0, fontWeight: 800 }}>
             <PoolEmoji gameKey="nfl_playoffs_pick_three" /> NFL Playoffs Pick 3 Standings <PoolEmoji gameKey="nfl_playoffs_pick_three" />
           </h2>
           <p style={{ color: "var(--text-secondary, #64748b)", marginTop: 4, fontSize: "13px" }}>
@@ -63,7 +63,7 @@ export default function NflPlayoffsPickThreeStandings() {
           <div style={{ background: "var(--bg-secondary, white)", borderRadius: 12, overflowX: "auto", boxShadow: "0 4px 12px rgba(0,0,0,0.05)", border: "1px solid var(--border-color, #e2e8f0)" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 650, whiteSpace: "nowrap" }}>
               <thead>
-                <tr style={{ background: BLUE, color: "white", textAlign: "left" }}>
+                <tr style={{ background: NFL_BLUE, color: "white", textAlign: "left" }}>
                   <th style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 800, width: "60px" }}>Rank</th>
                   <th style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 800 }}>Participant Entry</th>
                   {roundsConfig.map(r => (
@@ -94,7 +94,7 @@ export default function NflPlayoffsPickThreeStandings() {
                             {st[r.key] ?? 0}
                           </td>
                         ))}
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 900, textAlign: "right", color: BLUE }}>
+                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 900, textAlign: "right", color: NFL_BLUE }}>
                           {st.total_points ?? 0} pts
                         </td>
                       </tr>
