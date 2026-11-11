@@ -12,7 +12,7 @@ import PoolHomeActions from "../../components/PoolHomeActions";
 import usePoolMetadata from "../../hooks/usePoolMetadata";
 import { isPoolStarted as getIsPoolStarted } from "../../utils/poolStatus";
 
-const CFB_BLUE = "#013369";
+const BLUE = "#013369";
 const GOLD = "#c89d3c";
 const BROWN = "#92400e";
 const WHITE = "#FFFFFF";
@@ -139,7 +139,7 @@ export default function CfbBowlConfidenceHome() {
 
         {!activeToken && (
           <PoolLoginPrompt
-            accentColor={CFB_BLUE}
+            accentColor={BLUE}
             message="You must be logged in or create an account before you can select a display name and join this bowl confidence pool."
           />
         )}

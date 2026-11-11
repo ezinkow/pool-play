@@ -2,7 +2,7 @@ const axios = require("axios");
 const db = require("../../models");
 
 // 🧠 Centralized Season Weeks Definition (Monday-to-Sunday boundaries for NCAAB)
-const NCAAB_WEEKS = [
+const WEEKS = [
     { week: 1, start: new Date("2026-11-02T00:00:00"), end: new Date("2026-11-08T23:59:59") },
     { week: 2, start: new Date("2026-11-09T00:00:00"), end: new Date("2026-11-15T23:59:59") },
     { week: 3, start: new Date("2026-11-16T00:00:00"), end: new Date("2026-11-22T23:59:59") },
@@ -28,13 +28,13 @@ const NCAAB_WEEKS = [
 function getCurrentNcaabWeek() {
     const now = new Date();
     let activeIndex = 0;
-    for (let i = NCAAB_WEEKS.length - 1; i >= 0; i--) {
-        if (now >= NCAAB_WEEKS[i].start) {
+    for (let i = WEEKS.length - 1; i >= 0; i--) {
+        if (now >= WEEKS[i].start) {
             activeIndex = i;
             break;
         }
     }
-    return NCAAB_WEEKS[activeIndex].week;
+    return WEEKS[activeIndex].week;
 }
 
 function applyHookRule(spread, odds) {
@@ -82,7 +82,7 @@ function getConferenceName(confId) {
 async function fetchTeamRankings(weekNumber) {
     const rankingsMap = {};
     try {
-        const rankingsUrl = `http://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/2026/types/2/weeks/${weekNumber}/rankings/1?lang=en&region=us`;
+        const rankingsUrl = `http://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/2027/types/2/weeks/${weekNumber}/rankings/1?lang=en&region=us`;
         const { data } = await axios.get(rankingsUrl, { timeout: 10000 });
         const ranksArray = data?.ranks || [];
 
@@ -347,7 +347,7 @@ async function processMatchup(m) {
 
 async function syncNcaabSeason(targetWeek) {
     try {
-        const weekObj = NCAAB_WEEKS.find(w => w.week === targetWeek);
+        const weekObj = WEEKS.find(w => w.week === targetWeek);
         if (!weekObj) return;
 
         const monday = new Date(weekObj.start);
@@ -405,7 +405,7 @@ async function syncNcaabSeasonMain() {
     console.log(`[NCAAB Sync Job] Current Active Week: Week ${currentWeek} | Syncing Weeks: ${targetWeeks.join(", ")}`);
 
     for (const wk of targetWeeks) {
-        if (wk <= NCAAB_WEEKS.length) {
+        if (wk <= WEEKS.length) {
             await syncNcaabSeason(wk);
         }
     }

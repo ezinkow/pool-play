@@ -5,9 +5,9 @@ import useTeamColors from '../../hooks/useNCAATeamColors';
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import LivePulseIndicator from "../../components/picks/LivePulseIndicator";
 
-const BOWL_BLUE = "#0369a1";
+const BLUE = "#0369a1";
 const GOLD = "#c89d3c";
-const BOWL_RED = "#D50A0A";
+const RED = "#D50A0A";
 
 export default function CfbBowlConfidenceMatrix() {
     const { user, loading: authLoading } = useAuth();
@@ -247,7 +247,7 @@ export default function CfbBowlConfidenceMatrix() {
                     ) : isLive ? (
                         <>
                             <LivePulseIndicator />
-                            <span style={{ backgroundColor: BOWL_RED, color: "white", padding: "1px 6px", borderRadius: 3 }}>{liveStatusText}</span>
+                            <span style={{ backgroundColor: RED, color: "white", padding: "1px 6px", borderRadius: 3 }}>{liveStatusText}</span>
                         </>
                     ) : (
                         <span style={{ color: "#cbd5e1" }}>
@@ -276,7 +276,7 @@ export default function CfbBowlConfidenceMatrix() {
                 `}</style>
 
                 <div style={{ textAlign: "center", marginBottom: 16, padding: "0 8px" }}>
-                    <h2 style={{ color: BOWL_BLUE, fontSize: "20px", margin: 0 }}>🏆 Bowl Confidence Group Matrix</h2>
+                    <h2 style={{ color: BLUE, fontSize: "20px", margin: 0 }}>🏆 Bowl Confidence Group Matrix</h2>
                     <p style={{ color: "#64748b", marginTop: 4, fontSize: "12px" }}>Showing live & completed games (newest first).</p>
                 </div>
 
@@ -296,12 +296,12 @@ export default function CfbBowlConfidenceMatrix() {
                     ) : (
                         <table style={{ width: "max-content", minWidth: "100%", borderCollapse: "separate", borderSpacing: 0, whiteSpace: "nowrap", tableLayout: "fixed" }}>
                             <thead>
-                                <tr style={{ backgroundColor: BOWL_BLUE, color: "white" }}>
+                                <tr style={{ backgroundColor: BLUE, color: "white" }}>
                                     <th style={{
                                         position: "sticky",
                                         left: 0,
                                         zIndex: 10,
-                                        backgroundColor: BOWL_BLUE,
+                                        backgroundColor: BLUE,
                                         padding: "10px 12px",
                                         textAlign: "left",
                                         fontSize: 12,
@@ -320,7 +320,7 @@ export default function CfbBowlConfidenceMatrix() {
                                             borderLeft: "1px solid rgba(255,255,255,0.15)",
                                             width: "130px",
                                             minWidth: "130px",
-                                            backgroundColor: BOWL_BLUE,
+                                            backgroundColor: BLUE,
                                             overflow: "visible"
                                         }}>
                                             <GameHeader game={game} />
@@ -366,7 +366,7 @@ export default function CfbBowlConfidenceMatrix() {
                                                     <div style={{
                                                         fontSize: 10,
                                                         fontWeight: 800,
-                                                        color: BOWL_BLUE,
+                                                        color: BLUE,
                                                         letterSpacing: "-0.2px"
                                                     }}>
                                                         Pts: {player.bowlPointsEarned} | Ovr: {player.totalPoints}
@@ -406,7 +406,7 @@ export default function CfbBowlConfidenceMatrix() {
                                                                 <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, width: "100%" }}>
                                                                     <span style={{
                                                                         backgroundColor: "#f1f5f9",
-                                                                        color: BOWL_BLUE,
+                                                                        color: BLUE,
                                                                         border: "1px solid #cbd5e1",
                                                                         borderRadius: 4,
                                                                         padding: "1px 5px",

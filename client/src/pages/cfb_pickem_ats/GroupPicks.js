@@ -8,7 +8,7 @@ import PoolEmoji from "../../components/PoolEmoji";
 
 const BLUE = "#101b2a";
 const GOLD = "#c89d3c";
-const CFB_RED = "#D50A0A";
+const RED = "#D50A0A";
 
 export default function CfbPickemAtsMatrix() {
     const { user, loading: authLoading } = useAuth();
@@ -394,7 +394,7 @@ export default function CfbPickemAtsMatrix() {
                                             overflow: "visible",
                                             borderLeft: "1px solid rgba(255,255,255,0.15)"
                                         }}>
-                                            <AtsGroupGameHeader game={game} teamColors={teamColors} liveColor={CFB_RED} teamColorField="primaryColor" includeEndPeriodLive />
+                                            <AtsGroupGameHeader game={game} teamColors={teamColors} liveColor={RED} teamColorField="primaryColor" includeEndPeriodLive />
                                         </th>
                                     ))}
                                 </tr>

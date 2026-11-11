@@ -5,7 +5,7 @@ import useAuth from "../../hooks/useAuth";
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import SurvivorPickHistory from "../../components/picks/SurvivorPickHistory";
 
-const NBA_BLUE = "#013369";
+const BLUE = "#013369";
 
 export default function NbaSurvivorMyPicks() {
     const { user, loading: authLoading } = useAuth();
@@ -24,7 +24,7 @@ export default function NbaSurvivorMyPicks() {
                 (res.data || []).forEach(team => {
                     if (!team.name) return;
                     map[team.name] = {
-                        primaryColor: team.color || team.primary_color || NBA_BLUE,
+                        primaryColor: team.color || team.primary_color || BLUE,
                         secondaryColor: team.secondary_color || team.alt_color || "#64748b",
                         logo: team.logo
                     };

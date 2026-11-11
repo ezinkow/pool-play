@@ -77,6 +77,7 @@ export default function OpenPoolsCard({ isDarkMode = true }) {
                         {pools.map(pool => {
                             const poolRoute = pool.url_path ? `#${pool.url_path}` : `#/${pool.game_key}`;
                             const poolLabel = pool.title || pool.game_label || pool.game_key;
+                            const isWeekly = pool.weekly === true || pool.weekly === 1 || pool.weekly === "true";
                             return (
                                 <a
                                     key={pool.game_key}
@@ -84,18 +85,41 @@ export default function OpenPoolsCard({ isDarkMode = true }) {
                                     className="open-pools-card-pool"
                                 >
                                     {/* Left: Title & Sign Up */}
-                                    <div className="open-pools-card-pool-copy">
-                                        <div className="open-pools-card-pool-title">
-                                            <PoolEmoji gameKey={pool.game_key} className="open-pools-card-pool-icon" />
-                                            <span className="open-pools-card-pool-name">
+                                    <div className="open-pools-card-pool-copy" style={{ minWidth: 0, flex: 1, paddingRight: 8 }}>
+                                        <div className="open-pools-card-pool-title" style={{ display: "flex", alignItems: "center", minWidth: 0, flexWrap: "wrap", gap: "4px 6px" }}>
+                                            <PoolEmoji gameKey={pool.game_key} className="open-pools-card-pool-icon" style={{ flexShrink: 0 }} />
+                                            <span className="open-pools-card-pool-name" style={{
+                                                whiteSpace: "normal",
+                                                wordBreak: "break-word",
+                                                overflow: "visible",
+                                                textOverflow: "clip",
+                                                flex: "1 1 auto",
+                                                minWidth: 0
+                                            }}>
                                                 {poolLabel}
                                             </span>
+                                            {isWeekly && (
+                                                <span style={{
+                                                    fontSize: "9px",
+                                                    backgroundColor: "#0284c7",
+                                                    color: "#ffffff",
+                                                    padding: "1px 5px",
+                                                    borderRadius: "4px",
+                                                    fontWeight: 700,
+                                                    letterSpacing: "0.5px",
+                                                    textTransform: "uppercase",
+                                                    flexShrink: 0,
+                                                    whiteSpace: "nowrap"
+                                                }}>
+                                                    Weekly
+                                                </span>
+                                            )}
                                         </div>
                                         <span className="open-pools-card-signup">Sign Up {pool.credits ? `(${pool.credits})` : ""} ➡️ </span>
                                     </div>
 
                                     {/* Right: Integrated Countdown Clock */}
-                                    <div className="open-pools-card-countdown">
+                                    <div className="open-pools-card-countdown" style={{ flexShrink: 0 }}>
                                         <PoolCountdown poolData={pool} mode="upcoming" isDarkMode={isDarkMode} compact={true} daysAndHoursOnly={true} />
                                     </div>
                                 </a>

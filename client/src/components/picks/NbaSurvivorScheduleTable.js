@@ -1,6 +1,6 @@
 import React from "react";
 
-const NBA_BLUE = "#013369";
+const BLUE = "#013369";
 const DAYS = [
   { key: "Fri", label: "Friday" },
   { key: "Sat", label: "Saturday" },
@@ -65,7 +65,7 @@ function buildSchedule(games, teamColors) {
 }
 
 function TeamIdentity({ team, meta, picked, used }) {
-  const primary = meta.primaryColor || NBA_BLUE;
+  const primary = meta.primaryColor || BLUE;
   const secondary = meta.secondaryColor || "#cbd5e1";
 
   return (
@@ -170,7 +170,7 @@ export default function NbaSurvivorScheduleTable({
                     matchup={days[key]}
                     teamColors={teamColors}
                     isPicked={picked}
-                    primary={meta.primaryColor || NBA_BLUE}
+                    primary={meta.primaryColor || BLUE}
                   />
                 ))}
               </tr>

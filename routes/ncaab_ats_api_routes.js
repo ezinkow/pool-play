@@ -5,7 +5,7 @@ const db = require("../models");
 const saveAtsWeekPicks = require("../utils/saveAtsWeekPicks");
 
 // 🧠 Centralized Season Weeks Definition (Defined once)
-const NCAAB_WEEKS = [
+const WEEKS = [
     { week: 1, start: new Date("2026-11-02T00:00:00"), end: new Date("2026-11-08T23:59:59") },
     { week: 2, start: new Date("2026-11-09T00:00:00"), end: new Date("2026-11-15T23:59:59") },
     { week: 3, start: new Date("2026-11-16T00:00:00"), end: new Date("2026-11-22T23:59:59") },
@@ -13,7 +13,7 @@ const NCAAB_WEEKS = [
     { week: 5, start: new Date("2026-11-30T00:00:00"), end: new Date("2026-12-06T23:59:59") },
     { week: 6, start: new Date("2026-12-07T00:00:00"), end: new Date("2026-12-13T23:59:59") },
     { week: 7, start: new Date("2026-12-14T00:00:00"), end: new Date("2026-12-20T23:59:59") },
-    { week: 8, start: new Date("2026-12-21T00:00:00"), end: new Date("2026-01-03T23:59:59") },
+    { week: 8, start: new Date("2026-12-21T00:00:00"), end: new Date("2027-01-03T23:59:59") },
     { week: 9, start: new Date("2027-01-04T00:00:00"), end: new Date("2027-01-10T23:59:59") },
     { week: 10, start: new Date("2027-01-11T00:00:00"), end: new Date("2027-01-17T23:59:59") },
     { week: 11, start: new Date("2027-01-18T00:00:00"), end: new Date("2027-01-24T23:59:59") },
@@ -29,13 +29,13 @@ const NCAAB_WEEKS = [
 function getCurrentActiveWeek() {
     const now = new Date();
     let activeIndex = 0;
-    for (let i = NCAAB_WEEKS.length - 1; i >= 0; i--) {
-        if (now >= NCAAB_WEEKS[i].start) {
+    for (let i = WEEKS.length - 1; i >= 0; i--) {
+        if (now >= WEEKS[i].start) {
             activeIndex = i;
             break;
         }
     }
-    return NCAAB_WEEKS[activeIndex].week;
+    return WEEKS[activeIndex].week;
 }
 
 module.exports = function (app) {
@@ -149,7 +149,7 @@ module.exports = function (app) {
 
             const defaultWeek = getCurrentActiveWeek();
             const targetWeek = parseInt(week) || defaultWeek;
-            
+
             const games = await NcaabRegularSeasonGames.findAll({
                 where: { week: targetWeek },
                 order: [["game_date", "ASC"]]
@@ -305,7 +305,6 @@ module.exports = function (app) {
                     g.status,
                     p.picked_team as ats_pick,
                     p.is_best_bet,
-                    p.status as pick_status,
                     g.winner,
                     g.ats_winner,
                     g.must_pick
@@ -379,7 +378,7 @@ module.exports = function (app) {
     });
 
     // --------------------------------------------------------
-    // GET /api/ncaab_pickem_ats/standings (Leaderboard, ATS & O/U records)
+    // GET /api/ncaab_pickem_ats/standings (Leaderboard & ATS records)
     // --------------------------------------------------------
     app.get("/api/ncaab_pickem_ats/standings", requireAuth, async (req, res) => {
         try {
@@ -396,10 +395,7 @@ module.exports = function (app) {
                     SUM(CASE WHEN g.ats_winner IS NOT NULL AND g.ats_winner != 'PUSH' AND g.ats_winner != p.picked_team THEN 1 ELSE 0 END) as losses,
                     SUM(CASE WHEN g.ats_winner IS NOT NULL AND g.ats_winner = 'PUSH' THEN 1 ELSE 0 END) as pushes,
                     SUM(CASE WHEN p.is_best_bet = 1 AND g.ats_winner = p.picked_team THEN 1 ELSE 0 END) as best_bet_wins,
-                    SUM(CASE WHEN p.is_best_bet = 1 AND g.ats_winner IS NOT NULL AND g.ats_winner != 'PUSH' AND g.ats_winner != p.picked_team THEN 1 ELSE 0 END) as best_bet_losses,
-                    SUM(CASE WHEN g.ou_result IS NOT NULL AND g.ou_result = p.ou_pick THEN 1 ELSE 0 END) as ou_wins,
-                    SUM(CASE WHEN g.ou_result IS NOT NULL AND g.ou_result != 'PUSH' AND g.ou_result != p.ou_pick THEN 1 ELSE 0 END) as ou_losses,
-                    SUM(CASE WHEN g.ou_result IS NOT NULL AND g.ou_result = 'PUSH' THEN 1 ELSE 0 END) as ou_pushes
+                    SUM(CASE WHEN p.is_best_bet = 1 AND g.ats_winner IS NOT NULL AND g.ats_winner != 'PUSH' AND g.ats_winner != p.picked_team THEN 1 ELSE 0 END) as best_bet_losses
                 FROM ncaab_pickem_ats_entries e
                 LEFT JOIN ncaab_pickem_ats_picks p ON e.user_id = p.user_id
                 LEFT JOIN ncaab_regular_season_games g ON p.game_id = g.id

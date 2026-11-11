@@ -8,9 +8,9 @@ import PickSortSelect from "../../components/picks/PickSortSelect";
 import ClearPicksButton from "../../components/picks/ClearPicksButton";
 import PoolEmoji from "../../components/PoolEmoji";
 
-const NCAAB_BLUE = "#009CDE";
-const NCAAB_DARK_BLUE = "#002855";
-const NCAAB_RED = "#D50A0A";
+const BLUE = "#009CDE";
+const DARK_BLUE = "#002855";
+const RED = "#D50A0A";
 const WHITE = "#FFFFFF";
 const GOLD = "#c89d3c";
 
@@ -304,7 +304,7 @@ export default function NcaabPickemAtsPicks() {
                     paddingRight: "8px"
                 }}>
                     <div style={{ textAlign: "center" }}>
-                        <h2 style={{ color: NCAAB_BLUE, fontSize: "19px", margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                        <h2 style={{ color: BLUE, fontSize: "19px", margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                             <PoolEmoji gameKey="ncaab_pickem_ats" /> {poolTitle || "NCAAB PICK 'EM ATS"} <PoolEmoji gameKey="ncaab_pickem_ats" />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
@@ -365,7 +365,7 @@ export default function NcaabPickemAtsPicks() {
                                 padding: "6px 10px",
                                 borderRadius: 6,
                                 border: "1px solid #ddd",
-                                backgroundColor: currentWeek === i + 1 ? NCAAB_BLUE : "white",
+                                backgroundColor: currentWeek === i + 1 ? BLUE : "white",
                                 color: currentWeek === i + 1 ? "white" : "#333",
                                 cursor: "pointer",
                                 fontWeight: 600,
@@ -390,8 +390,8 @@ export default function NcaabPickemAtsPicks() {
                                     flex: 1,
                                     padding: "8px 12px",
                                     borderRadius: "8px",
-                                    border: isActive ? `2px solid ${NCAAB_BLUE}` : "1px solid #cbd5e1",
-                                    background: isActive ? NCAAB_BLUE : WHITE,
+                                    border: isActive ? `2px solid ${BLUE}` : "1px solid #cbd5e1",
+                                    background: isActive ? BLUE : WHITE,
                                     color: isActive ? WHITE : "#334155",
                                     fontWeight: 700,
                                     fontSize: "12px",
@@ -493,10 +493,10 @@ export default function NcaabPickemAtsPicks() {
                             const awayLogo = awayTeamMeta.logo || game.away_logo || null;
                             const homeLogo = homeTeamMeta.logo || game.home_logo || null;
 
-                            const awayColor = awayTeamMeta.primaryColor || game.away_color || NCAAB_DARK_BLUE;
+                            const awayColor = awayTeamMeta.primaryColor || game.away_color || DARK_BLUE;
                             const awaySecondary = awayTeamMeta.secondaryColor || game.away_secondary_color || "#cbd5e1";
 
-                            const homeColor = homeTeamMeta.primaryColor || game.home_color || NCAAB_DARK_BLUE;
+                            const homeColor = homeTeamMeta.primaryColor || game.home_color || DARK_BLUE;
                             const homeSecondary = homeTeamMeta.secondaryColor || game.home_secondary_color || "#cbd5e1";
 
                             const favoriteTeam = game.favorite;
@@ -551,7 +551,7 @@ export default function NcaabPickemAtsPicks() {
                                                         MUST
                                                     </span>
                                                 )}
-                                                <span className={`pick-game-card-date${hasStarted ? " is-live" : ""}`} style={{ fontSize: "10px", color: hasStarted ? NCAAB_RED : "#000000", fontWeight: 700, textTransform: "uppercase", flexShrink: 0 }}>
+                                                <span className={`pick-game-card-date${hasStarted ? " is-live" : ""}`} style={{ fontSize: "10px", color: hasStarted ? RED : "#000000", fontWeight: 700, textTransform: "uppercase", flexShrink: 0 }}>
                                                     {gameHeaderLabel}
                                                 </span>
 
@@ -580,7 +580,7 @@ export default function NcaabPickemAtsPicks() {
                                                         </span>
                                                     )}
                                                 </span>
-                                                {isLocked && <span style={{ fontSize: "9px", color: NCAAB_RED, fontWeight: 700 }}>🔒</span>}
+                                                {isLocked && <span style={{ fontSize: "9px", color: RED, fontWeight: 700 }}>🔒</span>}
                                             </div>
 
                                             <div style={{ flexShrink: 0 }}>

@@ -9,8 +9,8 @@ import AtsPicksSummary from "../../components/picks/AtsPicksSummary";
 import LivePulseIndicator from "../../components/picks/LivePulseIndicator";
 import { calculateAtsPickSummary } from "../../utils/atsPickSummary";
 
-const CFB_BLUE = "#013369";
-const CFB_RED = "#D50A0A";
+const BLUE = "#013369";
+const RED = "#D50A0A";
 const GOLD = "#c89d3c";
 
 export default function CdbPickemAtsMyPicks() {
@@ -95,7 +95,7 @@ export default function CdbPickemAtsMyPicks() {
                     pushes={pushes}
                     weekPoints={weekPoints}
                     overallPoints={overallPoints}
-                    accentColor={CFB_BLUE}
+                    accentColor={BLUE}
                 />
                 <PickPeriodSelector
                     periods={Array.from({ length: 18 }, (_, index) => ({
@@ -104,7 +104,7 @@ export default function CdbPickemAtsMyPicks() {
                     }))}
                     value={currentWeek}
                     onChange={setCurrentWeek}
-                    accentColor={CFB_BLUE}
+                    accentColor={BLUE}
                     label="Select week"
                 />
 
@@ -166,14 +166,14 @@ export default function CdbPickemAtsMyPicks() {
                                 } else if (game.ats_winner === pickedTeam) {
                                     statusBadge = <span style={{ color: "#16a34a", fontWeight: 800, fontSize: "11px" }}>✓ WIN ({isBestBet ? "+2" : "+1"})</span>;
                                 } else {
-                                    statusBadge = <span style={{ color: CFB_RED, fontWeight: 800, fontSize: "11px" }}>✕ LOSS</span>;
+                                    statusBadge = <span style={{ color: RED, fontWeight: 800, fontSize: "11px" }}>✕ LOSS</span>;
                                 }
                             } else if (hasStarted) {
                                 statusBadge = (
                                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                                             <LivePulseIndicator />
-                                            <span style={{ backgroundColor: CFB_RED, color: "white", padding: "1px 5px", borderRadius: 3, fontSize: "9px", fontWeight: 700 }}>{liveStatusText}</span>
+                                            <span style={{ backgroundColor: RED, color: "white", padding: "1px 5px", borderRadius: 3, fontSize: "9px", fontWeight: 700 }}>{liveStatusText}</span>
                                         </div>
                                         {hasScores && (
                                             <span style={{ fontSize: "11px", fontWeight: 700, color: "#d97706" }}>
@@ -201,7 +201,7 @@ export default function CdbPickemAtsMyPicks() {
                                         ouColor = "#16a34a";
                                     } else {
                                         ouText = `✕ O/U LOSS`;
-                                        ouColor = CFB_RED;
+                                        ouColor = RED;
                                     }
                                 }
                                 ouBadge = <span style={{ color: ouColor, fontWeight: 700, fontSize: "10px", marginTop: 2, display: "inline-block" }}>{ouText}</span>;
@@ -212,7 +212,7 @@ export default function CdbPickemAtsMyPicks() {
                             const awaySpreadStr = isAwayFav ? `-${absSpread}` : `+${absSpread}`;
                             const homeSpreadStr = isAwayFav ? `+${absSpread}` : `-${absSpread}`;
 
-                            const pickedPrimary = isAwayPicked ? awayColor : (isHomePicked ? homeColor : CFB_BLUE);
+                            const pickedPrimary = isAwayPicked ? awayColor : (isHomePicked ? homeColor : BLUE);
                             const pickedSecondary = isAwayPicked ? awaySecondary : (isHomePicked ? homeSecondary : "#cbd5e1");
                             const pickedLogo = isAwayPicked ? awayLogo : (isHomePicked ? homeLogo : null);
 

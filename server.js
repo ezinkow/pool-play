@@ -35,47 +35,14 @@ db.sequelize.sync({ force: false, alter: false }).then(() => {
   // Admin api routes
   require("./routes/admin_api_routes.js")(app);
 
-  // NCAABBracket
-  require("./routes/bracket/picks-api-routes.js")(app);
-  require("./routes/bracket/games-api-routes.js")(app);
-  require("./routes/bracket/entries-api-routes.js")(app);
-  require("./routes/bracket/standings-api-routes.js")(app);
-  require("./routes/bracket/scoreboard-api-routes.js")(app);
-  require("./routes/bracket/adminRefreshGames.js")(app);
-  require("./routes/bracket/picksdisplay-api-routes.js")(app);
-  require("./routes/bracket/tiebreaker-api-routes.js")(app);
-
   // CFB Pickem
   require("./routes/cfb_ats_api_routes.js")(app);
 
   // CFB Bowl Confidence Pickem
   require("./routes/cfb_bowl_confidence.js")(app);
 
-  // NCAAB Champ Week
-  require("./routes/champweek_pickem/picks-api-routes.js")(app);
-  require("./routes/champweek_pickem/games-api-routes.js")(app);
-  require("./routes/champweek_pickem/entries-api-routes.js")(app);
-  require("./routes/champweek_pickem/standings-api-routes.js")(app);
-  require("./routes/champweek_pickem/scoreboard-api-routes.js")(app);
-  require("./routes/champweek_pickem/adminRefreshGames.js")(app);
-  require("./routes/champweek_pickem/picksdisplay-api-routes.js")(app);
-  require("./routes/champweek_pickem/tiebreaker-api-routes.js")(app);
-
   // MLB Home Run Derby
   require("./routes/mlb_hrd_api_routes.js")(app);
-
-  // NCAAB Tourney Pickem
-  require("./routes/tourney_pickem/picks-api-routes.js")(app);
-  require("./routes/tourney_pickem/games-api-routes.js")(app);
-  require("./routes/tourney_pickem/entries-api-routes.js")(app);
-  require("./routes/tourney_pickem/standings-api-routes.js")(app);
-  require("./routes/tourney_pickem/scoreboard-api-routes.js")(app);
-  require("./routes/tourney_pickem/adminRefreshGames.js")(app);
-  require("./routes/tourney_pickem/picksdisplay-api-routes.js")(app);
-
-  // NCAAB Tourney Squares
-  require("./routes/tourney_squares/entries-api-routes.js")(app);
-  require("./routes/tourney_squares/grid-api-routes.js")(app);
 
   // NBA Playoffs
   require("./routes/nba/entries-api-routes.js")(app);
@@ -91,12 +58,47 @@ db.sequelize.sync({ force: false, alter: false }).then(() => {
   // NBA Survivor
   require("./routes/nba_survivor_api_routes.js")(app);
 
-  // NCAAB Pick em ATS
-  require("./routes/ncaab_ats_api_routes.js")(app);
+  // NCAAB Bracket
+  require("./routes/bracket/picks-api-routes.js")(app);
+  require("./routes/bracket/games-api-routes.js")(app);
+  require("./routes/bracket/entries-api-routes.js")(app);
+  require("./routes/bracket/standings-api-routes.js")(app);
+  require("./routes/bracket/scoreboard-api-routes.js")(app);
+  require("./routes/bracket/adminRefreshGames.js")(app);
+  require("./routes/bracket/picksdisplay-api-routes.js")(app);
+  require("./routes/bracket/tiebreaker-api-routes.js")(app);
+
+  // NCAAB Champ Week
+  require("./routes/champweek_pickem/picks-api-routes.js")(app);
+  require("./routes/champweek_pickem/games-api-routes.js")(app);
+  require("./routes/champweek_pickem/entries-api-routes.js")(app);
+  require("./routes/champweek_pickem/standings-api-routes.js")(app);
+  require("./routes/champweek_pickem/scoreboard-api-routes.js")(app);
+  require("./routes/champweek_pickem/adminRefreshGames.js")(app);
+  require("./routes/champweek_pickem/picksdisplay-api-routes.js")(app);
+  require("./routes/champweek_pickem/tiebreaker-api-routes.js")(app);
+  
+    // NCAAB Pick em ATS
+    require("./routes/ncaab_ats_api_routes.js")(app);
+  
+    // NCAAB Pick em ATS Weekly
+    require("./routes/ncaab_ats_weekly_api_routes.js")(app);
+
+  // NCAAB Tourney Pickem
+  require("./routes/tourney_pickem/picks-api-routes.js")(app);
+  require("./routes/tourney_pickem/games-api-routes.js")(app);
+  require("./routes/tourney_pickem/entries-api-routes.js")(app);
+  require("./routes/tourney_pickem/standings-api-routes.js")(app);
+  require("./routes/tourney_pickem/scoreboard-api-routes.js")(app);
+  require("./routes/tourney_pickem/adminRefreshGames.js")(app);
+  require("./routes/tourney_pickem/picksdisplay-api-routes.js")(app);
+
+  // NCAAB Tourney Squares
+  require("./routes/tourney_squares/entries-api-routes.js")(app);
+  require("./routes/tourney_squares/grid-api-routes.js")(app);
 
   // NFL Playoffs
   require("./routes/nfl_playoffs_api_routes.js")(app);
-
 
   // NFL Playoffs DFS
   require("./routes/nfl/rosters-api-routes.js")(app);

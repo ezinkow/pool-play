@@ -97,6 +97,13 @@ import NcaabPickemAtsPicks from './pages/ncaab_pickem_ats/Picks';
 import NcaabPickemAtsMyPicks from './pages/ncaab_pickem_ats/MyPicks';
 import NcaabPickemAtsGroupPicks from './pages/ncaab_pickem_ats/GroupPicks';
 
+// NCAAB Pickem ATS Weekly pages
+import NcaabPickemAtsWeeklyHome from './pages/ncaab_pickem_ats_weekly/Home';
+import NcaabPickemAtsWeeklyStandings from './pages/ncaab_pickem_ats_weekly/Standings';
+import NcaabPickemAtsWeeklyPicks from './pages/ncaab_pickem_ats_weekly/Picks';
+import NcaabPickemAtsWeeklyMyPicks from './pages/ncaab_pickem_ats_weekly/MyPicks';
+import NcaabPickemAtsWeeklyGroupPicks from './pages/ncaab_pickem_ats_weekly/GroupPicks';
+
 // MLB Playoffs pages
 import MlbPlayoffsHome from './pages/mlb_playoffs/Home';
 import MlbPlayoffsPicks from './pages/mlb_playoffs/Picks';
@@ -321,6 +328,13 @@ export default function App() {
             <Route path="/ncaabpickemats/mypicks" element={<NcaabPickemAtsMyPicks />} />
             <Route path="/ncaabpickemats/standings" element={<NcaabPickemAtsStandings />} />
             <Route path="/ncaabpickemats/grouppicks" element={<NcaabPickemAtsGroupPicks />} />
+        
+            {/* NCAAB Pickem ATS Weekly */}
+            <Route path="/ncaabpickemats/weekly" element={<NcaabPickemAtsWeeklyHome />} />
+            <Route path="/ncaabpickemats/weekly/picks" element={<NcaabPickemAtsWeeklyPicks />} />
+            <Route path="/ncaabpickemats/weekly/mypicks" element={<NcaabPickemAtsWeeklyMyPicks />} />
+            <Route path="/ncaabpickemats/weekly/standings" element={<NcaabPickemAtsWeeklyStandings />} />
+            <Route path="/ncaabpickemats/weekly/grouppicks" element={<NcaabPickemAtsWeeklyGroupPicks />} />
 
             {/* NFL BTS */}
             <Route path="/nflbts" element={<NflBtsHome />} />

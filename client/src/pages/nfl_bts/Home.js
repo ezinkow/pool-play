@@ -11,8 +11,8 @@ import usePoolMetadata from "../../hooks/usePoolMetadata";
 import PoolHomeActions from "../../components/PoolHomeActions";
 import { isPoolStarted as getIsPoolStarted } from "../../utils/poolStatus";
 
-const NFL_BLUE = "#013369";
-const NFL_RED = "#D50A0A";
+const BLUE = "#013369";
+const RED = "#D50A0A";
 const WHITE = "#FFFFFF";
 
 export default function NflBtsHome() {
@@ -168,7 +168,7 @@ export default function NflBtsHome() {
       <div className="container" style={{ textAlign: "center", padding: "20px 16px", boxSizing: "border-box" }}>
 
         {!activeToken && !isPoolStarted && (
-          <PoolLoginPrompt accentColor={NFL_BLUE} maxWidth={950} />
+          <PoolLoginPrompt accentColor={BLUE} maxWidth={950} />
         )}
 
         {/* Pool Join & Leave Section */}
@@ -178,11 +178,11 @@ export default function NflBtsHome() {
           padding: "24px 20px",
           boxShadow: "0 2px 12px rgba(0,0,0,0.07)",
           marginBottom: 24,
-          borderTop: `4px solid ${NFL_BLUE}`,
+          borderTop: `4px solid ${BLUE}`,
           maxWidth: "600px",
           margin: "0 auto 24px auto"
         }}>
-          <h3 style={{ color: NFL_BLUE, marginTop: 0, marginBottom: 8, fontSize: "1.2rem" }}>
+          <h3 style={{ color: BLUE, marginTop: 0, marginBottom: 8, fontSize: "1.2rem" }}>
             🏟️ Pool Registration
           </h3>
           <p style={{ margin: "0 0 4px 0" }}>Secure your spot in the pool!</p>
@@ -195,9 +195,9 @@ export default function NflBtsHome() {
           )}
 
           <div style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: "16px", background: "#f8fafc", textAlign: "left" }}>
-            <h4 style={{ margin: "0 0 4px 0", color: NFL_BLUE, textAlign: "center" }}>100-Credit Beat The Spread Pool</h4>
+            <h4 style={{ margin: "0 0 4px 0", color: BLUE, textAlign: "center" }}>100-Credit Beat The Spread Pool</h4>
             <p style={{ textAlign: "center", fontSize: "12px", color: "#64748b", margin: "0 0 12px 0" }}>
-              Current Count: <strong style={{ color: NFL_BLUE }}>{roomCount} / 16</strong>
+              Current Count: <strong style={{ color: BLUE }}>{roomCount} / 16</strong>
             </p>
 
             {currentEntry ? (
@@ -208,12 +208,12 @@ export default function NflBtsHome() {
                   {confirmLeaveRoom ? (
                     <div style={{ marginTop: 12, background: "#fee2e2", padding: 10, borderRadius: 8, textAlign: "center" }}>
                       <p style={{ fontSize: "13px", margin: "0 0 8px 0", color: "#b91c1c", fontWeight: "bold" }}>Are you sure you want to leave?</p>
-                      <button onClick={handleLeavePool} style={{ background: NFL_RED, color: WHITE, border: "none", padding: "6px 12px", borderRadius: 6, marginRight: 8, cursor: "pointer", fontWeight: "bold" }}>Yes, Leave</button>
+                      <button onClick={handleLeavePool} style={{ background: RED, color: WHITE, border: "none", padding: "6px 12px", borderRadius: 6, marginRight: 8, cursor: "pointer", fontWeight: "bold" }}>Yes, Leave</button>
                       <button onClick={() => setConfirmLeaveRoom(false)} style={{ background: "#cbd5e1", border: "none", padding: "6px 12px", borderRadius: 6, cursor: "pointer" }}>Cancel</button>
                     </div>
                   ) : (
                     !hasTeamsAssigned ? (
-                      <button onClick={() => setConfirmLeaveRoom(true)} style={{ background: "transparent", color: NFL_RED, border: `1px solid ${NFL_RED}`, padding: "6px 12px", borderRadius: 6, cursor: "pointer", fontSize: "13px", fontWeight: "bold", display: "block", margin: "0 auto" }}>
+                      <button onClick={() => setConfirmLeaveRoom(true)} style={{ background: "transparent", color: RED, border: `1px solid ${RED}`, padding: "6px 12px", borderRadius: 6, cursor: "pointer", fontSize: "13px", fontWeight: "bold", display: "block", margin: "0 auto" }}>
                         Leave Pool
                       </button>
                     ) : (
@@ -227,7 +227,7 @@ export default function NflBtsHome() {
                 <div>
                   <div style={{ marginBottom: 12 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                      <label style={{ fontSize: "12px", fontWeight: "bold", color: NFL_BLUE }}>Entry / Display Name:</label>
+                      <label style={{ fontSize: "12px", fontWeight: "bold", color: BLUE }}>Entry / Display Name:</label>
                       {user?.name && (
                         <button
                           type="button"
@@ -266,7 +266,7 @@ export default function NflBtsHome() {
               style={{
                 display: "inline-block",
                 padding: "12px 24px",
-                backgroundColor: NFL_BLUE,
+                backgroundColor: BLUE,
                 color: "white",
                 border: "none",
                 borderRadius: 8,
@@ -286,7 +286,7 @@ export default function NflBtsHome() {
           gameKey="nfl_bts"
           title={poolMetadata?.pool_title || "Beat The Spread: Assigned Teams"}
           rulesHtml={poolMetadata?.rules_html}
-          accentColor={poolMetadata?.accent_color || NFL_RED}
+          accentColor={poolMetadata?.accent_color || RED}
         />
       </div>
 
@@ -294,8 +294,8 @@ export default function NflBtsHome() {
         .btn-fb-secondary {
             padding: 14px 28px;
             background-color: transparent;
-            color: ${NFL_BLUE};
-            border: 2px solid ${NFL_BLUE};
+            color: ${BLUE};
+            border: 2px solid ${BLUE};
             border-radius: 8px;
             font-size: 15px;
             font-weight: 700;
@@ -303,7 +303,7 @@ export default function NflBtsHome() {
             text-transform: uppercase;
             transition: background-color 0.2s, color 0.2s;
         }
-        .btn-fb-secondary:hover { background-color: ${NFL_BLUE}; color: white; }
+        .btn-fb-secondary:hover { background-color: ${BLUE}; color: white; }
         
         @media (max-width: 576px) {
             .btn-fb-secondary, .btn-fb-live {

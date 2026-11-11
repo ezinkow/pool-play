@@ -24,9 +24,9 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-const CFB_BLUE = "#013369";
+const BLUE = "#013369";
 const GOLD = "#c89d3c";
-const BOWL_RED = "#D50A0A";
+const RED = "#D50A0A";
 
 // Sortable Single Row Component
 function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQuickShift }) {
@@ -47,7 +47,7 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
         height: "46px",
         boxSizing: "border-box",
         background: game.isLocked ? "#f8fafc" : (isDragging ? "#e0f2fe" : "#ffffff"),
-        border: isDragging ? `2px dashed ${CFB_BLUE}` : "1px solid #cbd5e1",
+        border: isDragging ? `2px dashed ${BLUE}` : "1px solid #cbd5e1",
         borderRadius: 6,
         padding: "0 6px",
         gap: 6,
@@ -78,7 +78,7 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
         <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
             {/* Confidence Badge & Arrow Buttons */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f1f5f9", borderRadius: 4, border: "1px solid #cbd5e1", width: "45px", height: "34px", padding: "0 3px", flexShrink: 0, boxSizing: "border-box" }}>
-                <span style={{ fontSize: "12px", fontWeight: 800, color: CFB_BLUE, width: "18px", textAlign: "center" }}>{confidencePts || "-"}</span>
+                <span style={{ fontSize: "12px", fontWeight: 800, color: BLUE, width: "18px", textAlign: "center" }}>{confidencePts || "-"}</span>
                 {!game.isLocked && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 1, justifyContent: "center" }}>
                         <div onPointerDown={(e) => e.stopPropagation()} onClick={() => handleQuickShift(game.id, "up")} style={{ fontSize: "9px", fontWeight: 900, cursor: "pointer", color: "#334155", lineHeight: 1 }}>▲</div>
@@ -96,7 +96,7 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
                     <div style={{ fontSize: "10px", fontWeight: 800, color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {game.bowl_game || "Bowl Game"}
                     </div>
-                    <div style={{ fontSize: "9px", color: game.isLocked ? BOWL_RED : "#64748b" }}>
+                    <div style={{ fontSize: "9px", color: game.isLocked ? RED : "#64748b" }}>
                         {displayDate} {game.isLocked && "🔒"}
                     </div>
                 </div>
@@ -457,7 +457,7 @@ export default function CfbBowlConfidencePicks() {
                     paddingRight: "8px"
                 }}>
                     <div style={{ textAlign: "center" }}>
-                        <h2 style={{ color: CFB_BLUE, fontSize: "19px", margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                        <h2 style={{ color: BLUE, fontSize: "19px", margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                             <PoolEmoji gameKey="cfb_bowl_pickem" /> {poolTitle || "Bowl Confidence Pick'em"} <PoolEmoji gameKey="cfb_bowl_pickem" />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
@@ -542,7 +542,7 @@ export default function CfbBowlConfidencePicks() {
                         </select>
                         <button
                             onClick={handleAutoAssign}
-                            style={{ background: "#f1f5f9", color: CFB_BLUE, border: "1px solid #cbd5e1", padding: "5px 10px", borderRadius: 6, fontSize: "12px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}
+                            style={{ background: "#f1f5f9", color: BLUE, border: "1px solid #cbd5e1", padding: "5px 10px", borderRadius: 6, fontSize: "12px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}
                         >
                             Apply Auto-Rank
                         </button>

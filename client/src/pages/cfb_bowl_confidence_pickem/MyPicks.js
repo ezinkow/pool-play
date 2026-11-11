@@ -6,9 +6,9 @@ import useTeamColors from '../../hooks/useNCAATeamColors';
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import LivePulseIndicator from "../../components/picks/LivePulseIndicator";
 
-const BOWL_BLUE = "#0369a1";
-const BOWL_DARK = "#0a1628";
-const BOWL_RED = "#D50A0A";
+const BLUE = "#0369a1";
+const DARK = "#0a1628";
+const RED = "#D50A0A";
 const GOLD = "#c89d3c";
 
 export default function CfbBowlConfidenceMyPicks() {
@@ -98,7 +98,7 @@ export default function CfbBowlConfidenceMyPicks() {
 
                 {/* Header Section */}
                 <div style={{ textAlign: "center", marginBottom: 24 }}>
-                    <h2 style={{ color: BOWL_BLUE, fontSize: "26px", margin: 0, fontWeight: 800, letterSpacing: "-0.025em" }}>
+                    <h2 style={{ color: BLUE, fontSize: "26px", margin: 0, fontWeight: 800, letterSpacing: "-0.025em" }}>
                         🏆 My Bowl Confidence Picks
                     </h2>
                     <p style={{ color: "#64748b", marginTop: 6, fontSize: "14px", fontWeight: 500 }}>
@@ -110,7 +110,7 @@ export default function CfbBowlConfidenceMyPicks() {
                         <div style={{ background: "#f1f5f9", padding: "8px 16px", borderRadius: 8, fontWeight: 700, fontSize: "13px", color: "#334155" }}>
                             Record: {wins} - {losses} {pushes > 0 ? `- ${pushes}` : ""}
                         </div>
-                        <div style={{ background: "#f8fafc", padding: "8px 16px", borderRadius: 8, fontWeight: 700, fontSize: "13px", color: BOWL_BLUE, border: "1px solid #e2e8f0" }}>
+                        <div style={{ background: "#f8fafc", padding: "8px 16px", borderRadius: 8, fontWeight: 700, fontSize: "13px", color: BLUE, border: "1px solid #e2e8f0" }}>
                             Points Earned: {totalPointsEarned} pts
                         </div>
                         <div style={{ background: "#ecfdf5", padding: "8px 16px", borderRadius: 8, fontWeight: 700, fontSize: "13px", color: "#047857" }}>
@@ -174,14 +174,14 @@ export default function CfbBowlConfidenceMyPicks() {
                                 } else if (game.winner === pickedTeam) {
                                     statusBadge = <span style={{ color: "#16a34a", fontWeight: 800, fontSize: "11px" }}>✓ WIN (+{confidencePts})</span>;
                                 } else {
-                                    statusBadge = <span style={{ color: BOWL_RED, fontWeight: 800, fontSize: "11px" }}>✕ LOSS</span>;
+                                    statusBadge = <span style={{ color: RED, fontWeight: 800, fontSize: "11px" }}>✕ LOSS</span>;
                                 }
                             } else if (hasStarted) {
                                 statusBadge = (
                                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                                             <LivePulseIndicator />
-                                            <span style={{ backgroundColor: BOWL_RED, color: "white", padding: "1px 5px", borderRadius: 3, fontSize: "9px", fontWeight: 700 }}>{liveStatusText}</span>
+                                            <span style={{ backgroundColor: RED, color: "white", padding: "1px 5px", borderRadius: 3, fontSize: "9px", fontWeight: 700 }}>{liveStatusText}</span>
                                         </div>
                                         {hasScores && (
                                             <span style={{ fontSize: "11px", fontWeight: 700, color: "#d97706" }}>
@@ -195,7 +195,7 @@ export default function CfbBowlConfidenceMyPicks() {
                                 statusBadge = <span style={{ color: "#64748b", fontWeight: 700, fontSize: "11px" }}>🕒 {formattedKickoff}</span>;
                             }
 
-                            const pickedPrimary = isAwayPicked ? awayColor : (isHomePicked ? homeColor : BOWL_BLUE);
+                            const pickedPrimary = isAwayPicked ? awayColor : (isHomePicked ? homeColor : BLUE);
                             const pickedSecondary = isAwayPicked ? awaySecondary : (isHomePicked ? homeSecondary : "#cbd5e1");
                             const pickedLogo = isAwayPicked ? awayLogo : (isHomePicked ? homeLogo : null);
 
@@ -214,7 +214,7 @@ export default function CfbBowlConfidenceMyPicks() {
                                 }}>
                                     {/* Confidence Points Badge */}
                                     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "#f1f5f9", borderRadius: 6, border: "1px solid #cbd5e1", minWidth: "38px", height: "36px", padding: "0 4px", flexShrink: 0 }}>
-                                        <span style={{ fontSize: "13px", fontWeight: 800, color: BOWL_BLUE, textAlign: "center" }}>{confidencePts}</span>
+                                        <span style={{ fontSize: "13px", fontWeight: 800, color: BLUE, textAlign: "center" }}>{confidencePts}</span>
                                     </div>
 
                                     {/* Bowl Logo, Name & Matchup */}

@@ -5,7 +5,7 @@ import useAuth from "../../hooks/useAuth";
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import PoolEmoji from "../../components/PoolEmoji";
 
-const NFL_BLUE = "#013369";
+const BLUE = "#013369";
 const GOLD = "#c89d3c";
 
 export default function NflPlayoffsPickThreeGroupPicks() {
@@ -148,7 +148,7 @@ export default function NflPlayoffsPickThreeGroupPicks() {
         <Toaster />
 
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <h2 style={{ color: NFL_BLUE, fontSize: "24px", margin: 0, fontWeight: 800 }}>
+          <h2 style={{ color: BLUE, fontSize: "24px", margin: 0, fontWeight: 800 }}>
             <PoolEmoji gameKey="nfl_playoffs_pick_three" /> Group Picks Matrix <PoolEmoji gameKey="nfl_playoffs_pick_three" />
           </h2>
           <p style={{ color: "var(--text-secondary, #64748b)", marginTop: 4, fontSize: "13px" }}>
@@ -167,8 +167,8 @@ export default function NflPlayoffsPickThreeGroupPicks() {
                 style={{
                   padding: "6px 14px",
                   borderRadius: 6,
-                  border: `1px solid ${currentWeek === round ? NFL_BLUE : "var(--border-color, #cbd5e1)"}`,
-                  backgroundColor: currentWeek === round ? NFL_BLUE : "var(--bg-primary, white)",
+                  border: `1px solid ${currentWeek === round ? BLUE : "var(--border-color, #cbd5e1)"}`,
+                  backgroundColor: currentWeek === round ? BLUE : "var(--bg-primary, white)",
                   color: currentWeek === round ? "white" : "var(--text-primary)",
                   cursor: "pointer",
                   fontWeight: 700,
@@ -187,7 +187,7 @@ export default function NflPlayoffsPickThreeGroupPicks() {
           <div style={{ background: "var(--bg-secondary, white)", borderRadius: 12, overflowX: "auto", boxShadow: "0 4px 12px rgba(0,0,0,0.05)", border: "1px solid var(--border-color, #e2e8f0)" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 720, whiteSpace: "nowrap" }}>
               <thead>
-                <tr style={{ background: NFL_BLUE, color: "white", textAlign: "left" }}>
+                <tr style={{ background: BLUE, color: "white", textAlign: "left" }}>
                   <th style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 800 }}>Participant Entry</th>
                   <th style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 800 }}>QB Selection</th>
                   <th style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 800 }}>RB Selection</th>
@@ -224,7 +224,7 @@ export default function NflPlayoffsPickThreeGroupPicks() {
                         <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 700, textAlign: "right", color: "var(--text-primary)" }}>
                           {st.round_points ?? 0}
                         </td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 800, textAlign: "right", color: NFL_BLUE }}>
+                        <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 800, textAlign: "right", color: BLUE }}>
                           {st.total_points ?? 0} pts
                         </td>
                       </tr>

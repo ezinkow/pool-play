@@ -12,8 +12,8 @@ import PoolLoginPrompt from "../../components/PoolLoginPrompt";
 import PoolHomeActions from "../../components/PoolHomeActions";
 import { isPoolStarted as getIsPoolStarted } from "../../utils/poolStatus";
 
-const NBA_BLUE = "#013369";
-const NBA_RED = "#D50A0A";
+const BLUE = "#013369";
+const RED = "#D50A0A";
 const WHITE = "#FFFFFF";
 
 export default function NbaSurvivorHome() {
@@ -126,7 +126,7 @@ export default function NbaSurvivorHome() {
 
       <div className="container" style={{ textAlign: "center", padding: "20px 16px", boxSizing: "border-box" }}>
         
-        {!activeToken && <PoolLoginPrompt accentColor={NBA_BLUE} />}
+        {!activeToken && <PoolLoginPrompt accentColor={BLUE} />}
 
         <PoolJoinCard
           gameKey="nba_survivor"
@@ -140,7 +140,7 @@ export default function NbaSurvivorHome() {
           customEntryName={customEntryName}
           setCustomEntryName={setCustomEntryName}
           user={user}
-          accentColor={poolMetadata?.accent_color || NBA_BLUE}
+          accentColor={poolMetadata?.accent_color || BLUE}
           poolEmoji={poolMetadata?.emoji}
           joinDescription="Pick one team to win straight up each week. Survive and advance!"
           joinButtonText="Join Survivor Pool"
@@ -156,7 +156,7 @@ export default function NbaSurvivorHome() {
         <PoolRulesCard
           title={poolMetadata?.pool_title || "NBA Survivor"}
           rulesHtml={poolMetadata?.rules_html}
-          accentColor={poolMetadata?.accent_color || NBA_RED}
+          accentColor={poolMetadata?.accent_color || RED}
         />
       </div>
 
@@ -164,8 +164,8 @@ export default function NbaSurvivorHome() {
         .btn-survivor-secondary {
             padding: 14px 28px;
             background-color: transparent;
-            color: ${NBA_BLUE};
-            border: 2px solid ${NBA_BLUE};
+            color: ${BLUE};
+            border: 2px solid ${BLUE};
             border-radius: 8px;
             font-size: 15px;
             font-weight: 700;
@@ -173,7 +173,7 @@ export default function NbaSurvivorHome() {
             text-transform: uppercase;
             transition: background-color 0.2s, color 0.2s;
         }
-        .btn-survivor-secondary:hover { background-color: ${NBA_BLUE}; color: white; }
+        .btn-survivor-secondary:hover { background-color: ${BLUE}; color: white; }
         
         @media (max-width: 576px) {
             .btn-survivor-secondary {

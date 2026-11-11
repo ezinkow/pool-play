@@ -6,10 +6,10 @@ import PoolGatekeeper from "../../components/PoolGatekeeper";
 import AtsGroupGameHeader from "../../components/picks/AtsGroupGameHeader";
 import PoolEmoji from "../../components/PoolEmoji";
 
-const NCAAB_BLUE = "#009CDE";
-const NCAAB_DARK_BLUE = "#002855";
+const BLUE = "#009CDE";
+const DARK_BLUE = "#002855";
 const GOLD = "#c89d3c";
-const NCAAB_RED = "#D50A0A";
+const RED = "#D50A0A";
 
 export default function NcaabPickemAtsMatrix() {
     const { user, loading: authLoading } = useAuth();
@@ -255,7 +255,7 @@ export default function NcaabPickemAtsMatrix() {
                 `}</style>
 
                 <div style={{ textAlign: "center", marginBottom: 12, padding: "0 8px" }}>
-                    <h2 style={{ color: NCAAB_BLUE, fontSize: "20px", margin: 0 }}><PoolEmoji gameKey="ncaab_pickem_ats" /> Weekly Group Matrix</h2>
+                    <h2 style={{ color: BLUE, fontSize: "20px", margin: 0 }}><PoolEmoji gameKey="ncaab_pickem_ats" /> Weekly Group Matrix</h2>
                     <p style={{ color: "#64748b", marginTop: 4, fontSize: "12px" }}>Showing live & completed games (newest first).</p>
                 </div>
 
@@ -289,7 +289,7 @@ export default function NcaabPickemAtsMatrix() {
                                     padding: "6px 12px",
                                     borderRadius: 6,
                                     border: "1px solid #cbd5e1",
-                                    backgroundColor: currentWeek === i + 1 ? NCAAB_BLUE : "white",
+                                    backgroundColor: currentWeek === i + 1 ? BLUE : "white",
                                     color: currentWeek === i + 1 ? "white" : "#0f172a",
                                     cursor: "pointer",
                                     fontWeight: 700,
@@ -321,12 +321,12 @@ export default function NcaabPickemAtsMatrix() {
                     ) : (
                         <table className="ats-group-picks-matrix-table" style={{ width: "max-content", minWidth: "100%", borderCollapse: "separate", borderSpacing: 0, whiteSpace: "nowrap", tableLayout: "fixed" }}>
                             <thead>
-                                <tr style={{ backgroundColor: NCAAB_BLUE, color: "white" }}>
+                                <tr style={{ backgroundColor: BLUE, color: "white" }}>
                                     <th style={{
                                         position: "sticky",
                                         left: 0,
                                         zIndex: 10,
-                                        backgroundColor: NCAAB_BLUE,
+                                        backgroundColor: BLUE,
                                         padding: "8px 12px",
                                         textAlign: "left",
                                         fontSize: 12,
@@ -345,8 +345,8 @@ export default function NcaabPickemAtsMatrix() {
                                                         padding: "1px 2px",
                                                         borderRadius: 3,
                                                         border: `1px solid ${GOLD}`,
-                                                        backgroundColor: sortBy === "overall" ? NCAAB_BLUE : "white",
-                                                        color: sortBy === "overall" ? GOLD : NCAAB_BLUE,
+                                                        backgroundColor: sortBy === "overall" ? BLUE : "white",
+                                                        color: sortBy === "overall" ? GOLD : BLUE,
                                                         cursor: "pointer",
                                                         fontWeight: 800,
                                                         fontSize: "10px",
@@ -364,8 +364,8 @@ export default function NcaabPickemAtsMatrix() {
                                                         padding: "1px 2px",
                                                         borderRadius: 3,
                                                         border: `1px solid ${GOLD}`,
-                                                        backgroundColor: sortBy === "week" ? NCAAB_BLUE : "white",
-                                                        color: sortBy === "week" ? GOLD : NCAAB_BLUE,
+                                                        backgroundColor: sortBy === "week" ? BLUE : "white",
+                                                        color: sortBy === "week" ? GOLD : BLUE,
                                                         cursor: "pointer",
                                                         fontWeight: 800,
                                                         fontSize: "10px",
@@ -387,10 +387,10 @@ export default function NcaabPickemAtsMatrix() {
                                             borderLeft: "1px solid rgba(255,255,255,0.15)",
                                             width: "120px",
                                             minWidth: "120px",
-                                            backgroundColor: game.must_pick ? "#b45309" : NCAAB_BLUE,
+                                            backgroundColor: game.must_pick ? "#b45309" : BLUE,
                                             overflow: "visible"
                                         }}>
-                                            <AtsGroupGameHeader game={game} teamColors={teamColors} liveColor={NCAAB_RED} teamColorField="primaryColor" includeEndPeriodLive />
+                                            <AtsGroupGameHeader game={game} teamColors={teamColors} liveColor={RED} teamColorField="primaryColor" includeEndPeriodLive />
                                         </th>
                                     ))}
                                 </tr>
@@ -434,7 +434,7 @@ export default function NcaabPickemAtsMatrix() {
                                                     <div style={{
                                                         fontSize: 10,
                                                         fontWeight: 800,
-                                                        color: NCAAB_BLUE,
+                                                        color: BLUE,
                                                         letterSpacing: "-0.2px"
                                                     }}>
                                                         Wk: {player.weekPoints} | Ovr: {player.totalPoints}

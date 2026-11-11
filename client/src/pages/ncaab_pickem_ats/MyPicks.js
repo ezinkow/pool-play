@@ -9,8 +9,8 @@ import AtsPicksSummary from "../../components/picks/AtsPicksSummary";
 import LivePulseIndicator from "../../components/picks/LivePulseIndicator";
 import { calculateAtsPickSummary } from "../../utils/atsPickSummary";
 
-const NCAAB_BLUE = "#009CDE";
-const NCAAB_RED = "#D50A0A";
+const BLUE = "#009CDE";
+const RED = "#D50A0A";
 const GOLD = "#c89d3c";
 
 export default function NcaabPickemAtsMyPicks() {
@@ -95,7 +95,7 @@ export default function NcaabPickemAtsMyPicks() {
                     pushes={pushes}
                     weekPoints={weekPoints}
                     overallPoints={overallPoints}
-                    accentColor={NCAAB_BLUE}
+                    accentColor={BLUE}
                 />
                 <PickPeriodSelector
                     periods={Array.from({ length: 15 }, (_, index) => ({
@@ -104,7 +104,7 @@ export default function NcaabPickemAtsMyPicks() {
                     }))}
                     value={currentWeek}
                     onChange={setCurrentWeek}
-                    accentColor={NCAAB_BLUE}
+                    accentColor={BLUE}
                     label="Select week"
                 />
 
@@ -131,7 +131,6 @@ export default function NcaabPickemAtsMyPicks() {
                             const userPick = picks[game.id];
                             const pickedTeam = userPick?.picked_team;
                             const isBestBet = userPick?.is_best_bet;
-                            const ouPick = userPick?.ou_pick;
                             const isMustPick = game.must_pick;
 
                             const awayTeamMeta = teamColors[game.away_team] || {};
@@ -166,14 +165,14 @@ export default function NcaabPickemAtsMyPicks() {
                                 } else if (game.ats_winner === pickedTeam) {
                                     statusBadge = <span style={{ color: "#16a34a", fontWeight: 800, fontSize: "11px" }}>✓ WIN ({isBestBet ? "+2" : "+1"})</span>;
                                 } else {
-                                    statusBadge = <span style={{ color: NCAAB_RED, fontWeight: 800, fontSize: "11px" }}>✕ LOSS</span>;
+                                    statusBadge = <span style={{ color: RED, fontWeight: 800, fontSize: "11px" }}>✕ LOSS</span>;
                                 }
                             } else if (hasStarted) {
                                 statusBadge = (
                                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                                             <LivePulseIndicator />
-                                            <span style={{ backgroundColor: NCAAB_RED, color: "white", padding: "1px 5px", borderRadius: 3, fontSize: "9px", fontWeight: 700 }}>{liveStatusText}</span>
+                                            <span style={{ backgroundColor: RED, color: "white", padding: "1px 5px", borderRadius: 3, fontSize: "9px", fontWeight: 700 }}>{liveStatusText}</span>
                                         </div>
                                         {hasScores && (
                                             <span style={{ fontSize: "11px", fontWeight: 700, color: "#d97706" }}>
@@ -187,32 +186,12 @@ export default function NcaabPickemAtsMyPicks() {
                                 statusBadge = <span className="pickem-my-picks-kickoff" style={{ color: "#64748b", fontWeight: 700, fontSize: "11px" }}>🕒 {formattedTipoff}</span>;
                             }
 
-                            // O/U Result Badge
-                            let ouBadge = null;
-                            if (ouPick) {
-                                let ouText = `${ouPick} (${game.over_under})`;
-                                let ouColor = "#64748b";
-                                if (game.ou_result && game.ou_result !== "PENDING") {
-                                    if (game.ou_result === "PUSH") {
-                                        ouText = `O/U PUSH (${game.over_under})`;
-                                        ouColor = "#d97706";
-                                    } else if (game.ou_result === ouPick) {
-                                        ouText = `✓ O/U WIN`;
-                                        ouColor = "#16a34a";
-                                    } else {
-                                        ouText = `✕ O/U LOSS`;
-                                        ouColor = NCAAB_RED;
-                                    }
-                                }
-                                ouBadge = <span style={{ color: ouColor, fontWeight: 700, fontSize: "10px", marginTop: 2, display: "inline-block" }}>{ouText}</span>;
-                            }
-
                             const absSpread = Math.abs(game.adjusted_spread || game.spread || 3.0);
                             const isAwayFav = game.favorite === game.away_team;
                             const awaySpreadStr = isAwayFav ? `-${absSpread}` : `+${absSpread}`;
                             const homeSpreadStr = isAwayFav ? `+${absSpread}` : `-${absSpread}`;
 
-                            const pickedPrimary = isAwayPicked ? awayColor : (isHomePicked ? homeColor : NCAAB_BLUE);
+                            const pickedPrimary = isAwayPicked ? awayColor : (isHomePicked ? homeColor : BLUE);
                             const pickedSecondary = isAwayPicked ? awaySecondary : (isHomePicked ? homeSecondary : "#cbd5e1");
                             const pickedLogo = isAwayPicked ? awayLogo : (isHomePicked ? homeLogo : null);
 
@@ -324,7 +303,6 @@ export default function NcaabPickemAtsMyPicks() {
                                             </span>
 
                                         </div>
-                                        {ouBadge && <div>{ouBadge}</div>}
                                     </div>
 
                                     {/* Right: Status/Live Score first, then Pick Logo with unblocked Star badge */}
