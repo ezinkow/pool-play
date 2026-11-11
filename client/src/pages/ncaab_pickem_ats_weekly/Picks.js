@@ -101,11 +101,22 @@ export default function NcaabPickemAtsWeeklyPicks() {
         });
     }, [games, activeTab]);
 
+    // Precise lock check: Only lock if past tipoff time or explicitly finished/live
+    const checkIsLocked = (game) => {
+        if (!game) return false;
+        const now = new Date().getTime();
+        const tipoffTime = game.game_date ? new Date(game.game_date).getTime() : 0;
+
+        const isPastTipoff = tipoffTime > 0 && now >= tipoffTime;
+        const rawStatus = (game.status || "").toUpperCase();
+        const isFinal = rawStatus.includes("FINAL") || rawStatus.includes("COMPLETED") || rawStatus.includes("STATUS_FINAL");
+        const isLive = rawStatus.includes("HALF") || rawStatus.includes("PROGRESS") || rawStatus.includes("LIVE") || rawStatus.includes("IN_PROGRESS");
+
+        return isPastTipoff || isFinal || isLive;
+    };
+
     // Check if every game in the week has already started
-    const allGamesStarted = games.length > 0 && games.every(game => {
-        if (!game.game_date) return false;
-        return new Date().getTime() >= new Date(game.game_date).getTime();
-    });
+    const allGamesStarted = games.length > 0 && games.every(game => checkIsLocked(game));
 
     const totalSelectedCount = Object.values(picks).filter(p => p.picked_team).length;
     const bestBetCount = Object.values(picks).filter(p => p.is_best_bet).length;
@@ -115,20 +126,42 @@ export default function NcaabPickemAtsWeeklyPicks() {
     const completedMustPicks = mustPickGames.filter(g => picks[g.id]?.picked_team).length;
 
     const handleTeamPick = (gameId, team, gameDate) => {
-        if (gameDate && new Date() >= new Date(gameDate)) {
-            toast.error("This game has already tipped off. Pick is locked.");
+        const targetGame = games.find(g => Number(g.id) === Number(gameId));
+        if (checkIsLocked(targetGame)) {
+            toast.error("This game has already started. Pick is locked.");
             return;
         }
 
+        const mustPickGameIds = new Set(games.filter(g => g.must_pick).map(g => Number(g.id)));
+        const isTargetMustPick = mustPickGameIds.has(Number(gameId));
+        const maxStandardPicks = 15 - totalMustPicks;
+
         setPicks(prev => {
             const currentPickedTeam = prev[gameId]?.picked_team;
+
+            // If unpicking, always allow
             if (currentPickedTeam === team) {
                 const copy = { ...prev };
                 delete copy[gameId];
                 return copy;
             }
 
-            if (!currentPickedTeam && totalSelectedCount >= 15) {
+            const currentSelectedEntries = Object.values(prev).filter(p => p.picked_team);
+            const totalCount = currentSelectedEntries.length;
+
+            // Count ONLY currently picked standard (non-must-pick) games
+            const standardCount = Object.entries(prev).filter(([id, p]) => {
+                if (!p.picked_team) return false;
+                if (Number(id) === Number(gameId)) return false;
+                return !mustPickGameIds.has(Number(id));
+            }).length;
+
+            if (!isTargetMustPick && standardCount >= maxStandardPicks) {
+                toast.error(`You can only select a maximum of ${maxStandardPicks} standard games (reserving ${totalMustPicks} slots for Must-Picks)!`);
+                return prev;
+            }
+
+            if (!currentPickedTeam && totalCount >= 15) {
                 toast.error("You can only select a maximum of 15 games!");
                 return prev;
             }
@@ -145,8 +178,9 @@ export default function NcaabPickemAtsWeeklyPicks() {
     };
 
     const handleBestBetToggle = (gameId, gameDate) => {
-        if (gameDate && new Date() >= new Date(gameDate)) {
-            toast.error("This game has already tipped off.");
+        const targetGame = games.find(g => Number(g.id) === Number(gameId));
+        if (checkIsLocked(targetGame)) {
+            toast.error("This game has already started.");
             return;
         }
 
@@ -177,7 +211,7 @@ export default function NcaabPickemAtsWeeklyPicks() {
                 const copy = { ...prev };
                 Object.keys(copy).forEach(gameId => {
                     const gameObj = games.find(g => Number(g.id) === Number(gameId));
-                    const isGameStarted = gameObj && gameObj.game_date && new Date() >= new Date(gameObj.game_date);
+                    const isGameStarted = checkIsLocked(gameObj);
 
                     if (activeGameIds.has(Number(gameId)) && !isGameStarted) {
                         delete copy[gameId];
@@ -190,18 +224,11 @@ export default function NcaabPickemAtsWeeklyPicks() {
     };
 
     const sortedGames = [...filteredGames].sort((a, b) => {
-        const now = Date.now();
         const dateA = a.game_date ? new Date(a.game_date).getTime() : 0;
         const dateB = b.game_date ? new Date(b.game_date).getTime() : 0;
 
-        const rawStatusA = (a.status || "").toUpperCase();
-        const rawStatusB = (b.status || "").toUpperCase();
-
-        const isLiveA = rawStatusA.includes("HALF") || rawStatusA.includes("PROGRESS") || rawStatusA.includes("LIVE");
-        const isLiveB = rawStatusB.includes("HALF") || rawStatusB.includes("PROGRESS") || rawStatusB.includes("LIVE");
-
-        const isStartedA = dateA <= now || isLiveA || rawStatusA.includes("FINAL") || rawStatusA.includes("COMPLETED");
-        const isStartedB = dateB <= now || isLiveB || rawStatusB.includes("FINAL") || rawStatusB.includes("COMPLETED");
+        const isStartedA = checkIsLocked(a);
+        const isStartedB = checkIsLocked(b);
 
         if (!isStartedA && isStartedB) return -1;
         if (isStartedA && !isStartedB) return 1;
@@ -257,13 +284,12 @@ export default function NcaabPickemAtsWeeklyPicks() {
         }
 
         const activeGameIds = new Set(games.map(g => String(g.id)));
-        const now = new Date();
 
         const formattedPicks = Object.keys(picks)
             .filter(gameId => {
                 if (!activeGameIds.has(String(gameId))) return false;
                 const gameObj = games.find(g => String(g.id) === String(gameId));
-                if (gameObj && gameObj.game_date && now >= new Date(gameObj.game_date)) {
+                if (gameObj && checkIsLocked(gameObj)) {
                     return false;
                 }
                 return true;
@@ -281,8 +307,7 @@ export default function NcaabPickemAtsWeeklyPicks() {
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            toast.success(`Week ${currentWeek} picks submitted successfully!`);
-            setTimeout(() => { navigate("/"); }, 1500);
+            toast.success(`Week ${currentWeek} picks submitted successfully!`); setTimeout(() => { navigate(`/ncaabpickemats/weekly/mypicks?week=${currentWeek}`); }, 1500);
         } catch (err) {
             console.error("Save Response Error:", err);
             toast.error(err.response?.data?.error || "Failed to submit picks");
@@ -317,7 +342,7 @@ export default function NcaabPickemAtsWeeklyPicks() {
                             <PoolEmoji gameKey="ncaab_pickem_ats_weekly" /> {poolTitle || `NCAAB ATS WEEKLY PICK 'EM (WEEK ${currentWeek})`} <PoolEmoji gameKey="ncaab_pickem_ats_weekly" />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
-                            Select up to {totalMustPicks} must-pick weekend games & up to 15 total games (up to 3 Best Bets ⭐).
+                            Select all {totalMustPicks} must-pick weekend games & up to 15 total games (up to 3 Best Bets ⭐).
                         </p>
                         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, flexWrap: "nowrap", overflowX: "auto", paddingBottom: 2 }}>
                             {totalMustPicks > 0 && (
@@ -483,7 +508,7 @@ export default function NcaabPickemAtsWeeklyPicks() {
                 ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                         {sortedGames.map((game, index) => {
-                            const isLocked = game.game_date && new Date() >= new Date(game.game_date);
+                            const isLocked = checkIsLocked(game);
                             const userPick = picks[game.id] || {};
                             const isBestBet = userPick.is_best_bet;
                             const isMustPick = game.must_pick;
@@ -665,8 +690,20 @@ export default function NcaabPickemAtsWeeklyPicks() {
                                                     {game.away_team_rank ? <span style={{ color: isAwayPicked ? "#fef08a" : "#b45309", marginRight: 2 }}>({game.away_team_rank})</span> : null}
                                                     {game.away_team}
                                                 </div>
-                                                <div className="pick-team-line" style={{ fontSize: "11px", fontWeight: 700, color: isAwayPicked ? "#e2e8f0" : "#475569" }}>
+                                                <div className="pick-team-line" style={{ fontSize: "11px", fontWeight: 700, color: isAwayPicked ? "#e2e8f0" : "#475569", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                                                     <span>{hasLine ? awaySpreadStr : "No Line"}</span>
+                                                    {hasStarted && game.status && !game.status.toUpperCase().includes("STATUS_SCHEDULED") && !game.status.toUpperCase().includes("PRE") && game.away_score !== null && game.away_score !== undefined && (
+                                                        <span style={{
+                                                            background: isAwayPicked ? "rgba(0,0,0,0.25)" : "#0f172a",
+                                                            color: "#ffffff",
+                                                            padding: "1px 6px",
+                                                            borderRadius: 4,
+                                                            fontSize: "12px",
+                                                            fontWeight: 800
+                                                        }}>
+                                                            {game.away_score}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
 
@@ -720,8 +757,20 @@ export default function NcaabPickemAtsWeeklyPicks() {
                                                     {game.home_team_rank ? <span style={{ color: isHomePicked ? "#fef08a" : "#b45309", marginRight: 2 }}>({game.home_team_rank})</span> : null}
                                                     {game.home_team}
                                                 </div>
-                                                <div className="pick-team-line" style={{ fontSize: "11px", fontWeight: 700, color: isHomePicked ? "#e2e8f0" : "#475569" }}>
+                                                <div className="pick-team-line" style={{ fontSize: "11px", fontWeight: 700, color: isHomePicked ? "#e2e8f0" : "#475569", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                                                     <span>{hasLine ? homeSpreadStr : "No Line"}</span>
+                                                    {hasStarted && game.status && !game.status.toUpperCase().includes("STATUS_SCHEDULED") && !game.status.toUpperCase().includes("PRE") && game.home_score !== null && game.home_score !== undefined && (
+                                                        <span style={{
+                                                            background: isHomePicked ? "rgba(0,0,0,0.25)" : "#0f172a",
+                                                            color: "#ffffff",
+                                                            padding: "1px 6px",
+                                                            borderRadius: 4,
+                                                            fontSize: "12px",
+                                                            fontWeight: 800
+                                                        }}>
+                                                            {game.home_score}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
@@ -734,6 +783,21 @@ export default function NcaabPickemAtsWeeklyPicks() {
 
                 {sortedGames.length > 0 && (
                     <div style={{ marginTop: 20 }}>
+                        {completedMustPicks < totalMustPicks && (
+                            <div style={{
+                                backgroundColor: "#fff7ed",
+                                border: "1px solid #fdba74",
+                                color: "#c2410c",
+                                padding: "8px 10px",
+                                borderRadius: 8,
+                                fontSize: "12px",
+                                fontWeight: 600,
+                                textAlign: "center",
+                                marginBottom: 10
+                            }}>
+                                ⚠️ Note: You have completed {completedMustPicks} of {totalMustPicks} must-pick matchups.
+                            </div>
+                        )}
                         <button
                             onClick={handleSubmitAll}
                             style={{
