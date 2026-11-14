@@ -1,6 +1,15 @@
 const axios = require("axios");
 const db = require("../../models");
 
+// ✨ Standard browser headers to bypass ESPN/Akamai 403 Access Denied blocks
+const espnHeaders = {
+    headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept': 'application/json, text/plain, */*',
+        'Referer': 'https://www.espn.com/'
+    }
+};
+
 /**
  * 🧠 DYNAMIC CURRENT & NEXT WEEK CALCULATOR
  * Maps date boundaries to determine current active week and next upcoming week.
@@ -71,7 +80,7 @@ async function fetchTeamRankings(weekNumber) {
         const rankingsUrl = `http://sports.core.api.espn.com/v2/sports/football/leagues/college-football/seasons/2026/types/2/weeks/${weekNumber}/rankings/21?lang=en&region=us`;
         // AP Poll
         // const rankingsUrl = `http://sports.core.api.espn.com/v2/sports/football/leagues/college-football/seasons/2026/types/1/weeks/${weekNumber}/rankings/1?lang=en&region=us`;
-        const { data } = await axios.get(rankingsUrl, { timeout: 10000 });
+        const { data } = await axios.get(rankingsUrl, { ...espnHeaders, timeout: 10000 });
         const ranksArray = data?.ranks || [];
 
         ranksArray.forEach(item => {
@@ -347,11 +356,11 @@ async function processMatchup(m) {
 
 async function syncCfbSeason(targetWeek) {
     try {
-        // ✨ Replaced fragile date ranges with native ESPN week parameters + limit=500
         const scoreboardUrl = `https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=2&week=${targetWeek}&groups=80&limit=500`;
 
         console.log(`[CFB Regular Season sync] Fetching Week ${targetWeek} data via week parameter`);
-        const { data } = await axios.get(scoreboardUrl, { timeout: 15000 });
+        // ✨ Passed espnHeaders to axios.get
+        const { data } = await axios.get(scoreboardUrl, { ...espnHeaders, timeout: 15000 });
 
         const matchups = await extractMatchups(data, targetWeek);
         for (const m of matchups) {
@@ -370,7 +379,6 @@ async function syncCfbSeason(targetWeek) {
 async function synCfbSeason() {
     const currentWeek = getCurrentAndNextCfbWeeks();
 
-    // ✨ Target current week, next week, and the week after (rolling 3-week sync window)
     const targetWeeks = [currentWeek, currentWeek + 1, currentWeek + 2];
 
     console.log(`[CFB Sync Job] Current Active Week: Week ${currentWeek} | Syncing Weeks: ${targetWeeks.join(", ")}`);
