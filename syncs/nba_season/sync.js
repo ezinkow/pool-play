@@ -1,5 +1,6 @@
 const axios = require("axios");
 const db = require("../../models");
+const { isNbaSurvivorWeekPaused } = require("../../utils/nba_survivor_pause");
 
 /**
  * 🧠 DYNAMIC CURRENT & NEXT NBA WEEK CALCULATOR
@@ -392,6 +393,8 @@ async function evaluateSurvivorResults() {
             const weeksPlayed = Object.keys(userPicks).map(Number).sort((a, b) => a - b);
 
             for (const wk of weeksPlayed) {
+                if (isNbaSurvivorWeekPaused(wk)) continue;
+
                 const pick = userPicks[wk];
                 if (!pick || !pick.team_name) continue;
 

@@ -2,6 +2,7 @@ const { NbaSurvivorEntries, NbaSurvivorPicks, NbaRegularSeasonGames, Users, Sett
 const requireAuth = require("../middleware/Requireauth");
 const db = require("../models");
 const { Op } = require("sequelize");
+const { isNbaSurvivorPaused, resumeAt } = require("../utils/nba_survivor_pause");
 
 // Helper function to calculate the current active week dynamically based on 2026-2027 schedule
 function getCurrentActiveWeek() {
@@ -202,6 +203,10 @@ module.exports = function (app) {
     // ------------------------------------------------------------------
     app.post("/api/nba_survivor/picks", requireAuth, async (req, res) => {
         try {
+            if (isNbaSurvivorPaused()) {
+                return res.status(403).json({ error: "NBA Survivor is paused until December 14, 2026." });
+            }
+
             const { week, game_id, picked_team } = req.body;
             const userId = req.user.id;
 
@@ -368,6 +373,8 @@ module.exports = function (app) {
             return res.json({
                 current_week: setting?.current_week || dynamicWeek,
                 is_active: setting ? setting.is_active : true,
+                is_paused: isNbaSurvivorPaused(),
+                resume_at: resumeAt,
                 title: setting?.title || "NBA Survivor"
             });
         } catch (err) {

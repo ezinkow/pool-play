@@ -20,6 +20,7 @@ export default function NbaSurvivorPicks() {
     const [usedTeams, setUsedTeams] = useState([]);
     const [teamColors, setTeamColors] = useState({});
     const [loading, setLoading] = useState(true);
+    const [isPaused, setIsPaused] = useState(false);
 
     const token = localStorage.getItem("token");
 
@@ -53,6 +54,7 @@ export default function NbaSurvivorPicks() {
                 const activeWk = settingsRes.data?.current_week || 1;
                 setCurrentWeek(activeWk);
                 setMaxAvailableWeek(activeWk);
+                setIsPaused(!!settingsRes.data?.is_paused);
             } catch (err) {
                 console.error("Failed to initialize pool settings", err);
             }
@@ -147,28 +149,36 @@ export default function NbaSurvivorPicks() {
                     </p>
                 </div>
 
-                {/* Week Selector Bar */}
-                <SurvivorWeekSelector
-                    currentWeek={currentWeek}
-                    maxAvailableWeek={maxAvailableWeek}
-                    onWeekChange={handleWeekChange}
-                    accentColor={BLUE}
-                />
-                <SurvivorSelectionBanner
-                    week={currentWeek}
-                    team={currentWeekPick}
-                    teamMeta={pickedTeamMeta}
-                    emptyMessage={`No team selected for Week ${currentWeek} yet.`}
-                    accentColor={BLUE}
-                    compact
-                />
-                <NbaSurvivorScheduleTable
-                    games={games}
-                    teamColors={teamColors}
-                    currentWeekPick={currentWeekPick}
-                    usedTeams={usedTeams}
-                    onSelectTeam={handleTeamSelect}
-                />
+                {isPaused ? (
+                    <div style={{ margin: "24px auto", padding: 20, maxWidth: 620, textAlign: "center", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 12, color: "#1e3a8a" }}>
+                        <h3 style={{ margin: "0 0 8px" }}>NBA Survivor is paused</h3>
+                        <p style={{ margin: 0 }}>Picks and eliminations are paused for the next two weekends. Play resumes December 14, 2026.</p>
+                    </div>
+                ) : (
+                    <>
+                        <SurvivorWeekSelector
+                            currentWeek={currentWeek}
+                            maxAvailableWeek={maxAvailableWeek}
+                            onWeekChange={handleWeekChange}
+                            accentColor={BLUE}
+                        />
+                        <SurvivorSelectionBanner
+                            week={currentWeek}
+                            team={currentWeekPick}
+                            teamMeta={pickedTeamMeta}
+                            emptyMessage={`No team selected for Week ${currentWeek} yet.`}
+                            accentColor={BLUE}
+                            compact
+                        />
+                        <NbaSurvivorScheduleTable
+                            games={games}
+                            teamColors={teamColors}
+                            currentWeekPick={currentWeekPick}
+                            usedTeams={usedTeams}
+                            onSelectTeam={handleTeamSelect}
+                        />
+                    </>
+                )}
             </div>
         </PoolGatekeeper>
     );
