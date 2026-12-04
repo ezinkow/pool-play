@@ -18,7 +18,8 @@ module.exports = async function saveAtsWeekPicks({
     week,
     picks,
     transaction,
-    includeOuPick = false
+    includeOuPick = false,
+    maxBestBets = 3
 }) {
     if (!Number.isInteger(week) || week < 1 || !Array.isArray(picks)) {
         const error = new Error("Invalid picks payload.");
@@ -91,8 +92,8 @@ module.exports = async function saveAtsWeekPicks({
         if (!isLocked && pick.picked_team && pick.is_best_bet) bestBetCount += 1;
     }
 
-    if (bestBetCount > 3) {
-        const error = new Error("You can only select a maximum of 3 Best Bets per week.");
+    if (bestBetCount > maxBestBets) {
+        const error = new Error(`You can only select a maximum of ${maxBestBets} Best Bet${maxBestBets === 1 ? "" : "s"} per week.`);
         error.statusCode = 400;
         throw error;
     }

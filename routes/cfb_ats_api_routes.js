@@ -157,13 +157,15 @@ module.exports = function (app) {
         try {
             const { week, picks } = req.body;
             const targetWeek = Number.parseInt(week, 10);
+            const gameCount = await CfbRegularSeasonGames.count({ where: { week: targetWeek } });
             await saveAtsWeekPicks({
                 pickModel: CfbPickemAtsPicks,
                 gameModel: CfbRegularSeasonGames,
                 userId: req.user.id,
                 week: targetWeek,
                 picks,
-                transaction: t
+                transaction: t,
+                maxBestBets: targetWeek === 14 && gameCount === 4 ? 1 : 3
             });
 
             await t.commit();

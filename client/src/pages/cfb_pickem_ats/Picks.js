@@ -98,6 +98,9 @@ export default function CfbPickemAtsPicks() {
     const mustPickGames = games.filter(g => g.must_pick);
     const totalMustPicks = mustPickGames.length;
     const completedMustPicks = mustPickGames.filter(g => picks[g.id]?.picked_team).length;
+    const isFourGameWeek = currentWeek === 14 && games.length === 4;
+    const maxTotalPicks = isFourGameWeek ? games.length : 15;
+    const maxBestBets = isFourGameWeek ? 1 : 3;
 
     const handleTeamPick = (gameId, team, gameDate) => {
         const targetGame = games.find(g => Number(g.id) === Number(gameId));
@@ -108,7 +111,7 @@ export default function CfbPickemAtsPicks() {
 
         const mustPickGameIds = new Set(games.filter(g => g.must_pick).map(g => Number(g.id)));
         const isTargetMustPick = mustPickGameIds.has(Number(gameId));
-        const maxStandardPicks = 15 - totalMustPicks;
+        const maxStandardPicks = maxTotalPicks - totalMustPicks;
 
         setPicks(prev => {
             const currentPickedTeam = prev[gameId]?.picked_team;
@@ -135,8 +138,8 @@ export default function CfbPickemAtsPicks() {
                 return prev;
             }
 
-            if (!currentPickedTeam && totalCount >= 15) {
-                toast.error("You can only select a maximum of 15 games!");
+            if (!currentPickedTeam && totalCount >= maxTotalPicks) {
+                toast.error(`You can only select a maximum of ${maxTotalPicks} games!`);
                 return prev;
             }
 
@@ -159,8 +162,8 @@ export default function CfbPickemAtsPicks() {
         }
 
         const currentFlag = picks[gameId]?.is_best_bet || false;
-        if (!currentFlag && bestBetCount >= 3) {
-            toast.error("You can only select up to 3 Best Bets per week!");
+        if (!currentFlag && bestBetCount >= maxBestBets) {
+            toast.error(`You can only select up to ${maxBestBets} Best Bet${maxBestBets === 1 ? "" : "s"} per week!`);
             return;
         }
 
@@ -238,13 +241,13 @@ export default function CfbPickemAtsPicks() {
     });
 
     const handleSubmitAll = async () => {
-        if (bestBetCount > 3) {
-            toast.error(`You can select a maximum of 3 Best Bets! (Currently selected: ${bestBetCount})`);
+        if (bestBetCount > maxBestBets) {
+            toast.error(`You can select a maximum of ${maxBestBets} Best Bet${maxBestBets === 1 ? "" : "s"}! (Currently selected: ${bestBetCount})`);
             return;
         }
 
-        if (totalSelectedCount === 15 && bestBetCount < 3) {
-            toast.error("You must select 3 Best Bets when submitting 15 total picks.");
+        if (totalSelectedCount === maxTotalPicks && bestBetCount < maxBestBets) {
+            toast.error(`You must select ${maxBestBets} Best Bet${maxBestBets === 1 ? "" : "s"} when submitting ${maxTotalPicks} total picks.`);
             return;
         }
 
@@ -252,12 +255,12 @@ export default function CfbPickemAtsPicks() {
             toast("Note: Submitting with incomplete must-picks!", { icon: '⚠️' });
         }
 
-        if (totalSelectedCount < 15 && bestBetCount < 3) {
-            toast("Note: You have fewer than 3 Best Bets selected!", { icon: '⚠️' });
+        if (totalSelectedCount < maxTotalPicks && bestBetCount < maxBestBets) {
+            toast(`Note: You have fewer than ${maxBestBets} Best Bet${maxBestBets === 1 ? "" : "s"} selected!`, { icon: '⚠️' });
         }
 
-        if (totalSelectedCount < 15) {
-            toast("Note: You have fewer than 15 picks selected!", { icon: '⚠️' });
+        if (!isFourGameWeek && totalSelectedCount < maxTotalPicks) {
+            toast(`Note: You have fewer than ${maxTotalPicks} picks selected!`, { icon: '⚠️' });
         }
 
         const activeGameIds = new Set(availableGames.map(g => String(g.id)));
@@ -321,7 +324,7 @@ export default function CfbPickemAtsPicks() {
                             <PoolEmoji gameKey="cfb_pickem_ats" /> {poolTitle || "CFB PICK 'EM ATS"} <PoolEmoji gameKey="cfb_pickem_ats" />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
-                            Select all {totalMustPicks} must-pick games & up to 15 total games (up to 3 Best Bets ⭐).
+                            Select all {totalMustPicks} must-pick games & up to {maxTotalPicks} total games (up to {maxBestBets} Best Bet{maxBestBets === 1 ? "" : "s"} ⭐).
                         </p>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
                             Lines will change throughout the week until 48 hours before kickoff. Picks/games are locked at kickoff.
@@ -332,11 +335,11 @@ export default function CfbPickemAtsPicks() {
                                     Must-Picks: {completedMustPicks}/{totalMustPicks}
                                 </div>
                             )}
-                            <div style={{ background: bestBetCount <= 3 ? "#ecfdf5" : "#fef3c2", color: bestBetCount <= 3 ? "#047857" : "#b45309", padding: "4px 8px", borderRadius: 6, fontWeight: 700, fontSize: "11px", whiteSpace: "nowrap" }}>
-                                Best Bets: {bestBetCount}/3
+                            <div style={{ background: bestBetCount <= maxBestBets ? "#ecfdf5" : "#fef3c2", color: bestBetCount <= maxBestBets ? "#047857" : "#b45309", padding: "4px 8px", borderRadius: 6, fontWeight: 700, fontSize: "11px", whiteSpace: "nowrap" }}>
+                                Best Bets: {bestBetCount}/{maxBestBets}
                             </div>
                             <div style={{ background: "#f8fafc", color: "#475569", padding: "4px 8px", borderRadius: 6, fontWeight: 700, fontSize: "11px", border: "1px solid #cbd5e1", whiteSpace: "nowrap" }}>
-                                Total: {totalSelectedCount}/15
+                                Total: {totalSelectedCount}/{maxTotalPicks}
                             </div>
                             {sortedGames.length > 0 && (
                                 <button
