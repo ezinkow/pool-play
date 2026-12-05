@@ -3854,6 +3854,31 @@ button {
   gap: 16px;
 }
 
+@media (min-width: 769px) and (max-width: 1599px) {
+  .homepage-pool-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title title"
+      "countdown actions";
+    gap: 10px 12px;
+  }
+
+  .homepage-pool-title-row {
+    grid-area: title;
+  }
+
+  .homepage-pool-countdown-row {
+    grid-area: countdown;
+    justify-self: start;
+  }
+
+  .homepage-pool-actions-row {
+    grid-area: actions;
+    justify-self: end;
+  }
+}
+
 @media (max-width: 768px) {
   .homepage-pool-row {
     flex-direction: column;

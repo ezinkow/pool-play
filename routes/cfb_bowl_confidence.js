@@ -1,4 +1,9 @@
-const { CfbBowlSeasonGames, CfbBowlPicks, CfbBowlEntries, NcaaTeams, Users } = require("../models");
+const {
+    CfbBowlGames: CfbBowlSeasonGames,
+    CfbBowlConfidencePicks: CfbBowlPicks,
+    CfbBowlConfidenceEntries: CfbBowlEntries,
+    NcaaTeams
+} = require("../models");
 const requireAuth = require("../middleware/Requireauth");
 const { Op } = require("sequelize");
 const db = require("../models");

@@ -127,7 +127,7 @@ export default function Home() {
                     <div className="homepage-pool-row">
 
                         {/* Left: Emoji & Title */}
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+                        <div className="homepage-pool-title-row" style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
                             {card.emoji && <span style={{ fontSize: "22px", lineHeight: 1, flexShrink: 0 }}>{card.emoji}</span>}
                             <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                 {card.title}
@@ -135,7 +135,7 @@ export default function Home() {
                         </div>
 
                         {/* Center: Countdown Timer */}
-                        <div style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
+                        <div className="homepage-pool-countdown-row" style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
                             {group === 'upcoming' && <PoolCountdown poolData={card} mode="upcoming" isDarkMode={isDarkMode} compact={false} />}
                             {group === 'live' && <PoolCountdown poolData={card} mode="active" isDarkMode={isDarkMode} compact={false} />}
                             {group === 'inactive' && card.open_date > new Date() && <PoolCountdown poolData={card} mode="inactive" isDarkMode={isDarkMode} compact={false} />}
