@@ -1,30 +1,30 @@
 import React, { useState, useEffect } from "react";
-import PoolEmoji from "../PoolEmoji";
+import PoolEmoji from "../../components/PoolEmoji";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import useAuth from "../../hooks/useAuth";
 
-const NAVY = "#13447a";
+const NAVY = "#0a1628";
+const RED  = "#c8102e";
 const GOLD = "#c89d3c";
-const SOFT_BG = "#f4f7f9";
 
-export default function WorldCupSignUp() {
+export default function NbaSignUp() {
     const navigate = useNavigate();
     const { user, loading } = useAuth();
 
-    const [entryName, setEntryName] = useState("");
-    const [alreadyIn, setAlreadyIn] = useState(false);
-    const [checking, setChecking] = useState(true);
-    const [error, setError] = useState("");
-    const [submitting, setSubmitting] = useState(false);
-    const [success, setSuccess] = useState(false);
+    const [entryName,    setEntryName]    = useState("");
+    const [alreadyIn,    setAlreadyIn]    = useState(false);
+    const [checking,     setChecking]     = useState(true);
+    const [error,        setError]        = useState("");
+    const [submitting,   setSubmitting]   = useState(false);
+    const [success,      setSuccess]      = useState(false);
 
-    // Redirect to home if session isn't found
+    // Redirect to login if not authenticated
     useEffect(() => {
-        if (!loading && !user) navigate("/worldcup");
+        if (!loading && !user) navigate("/nfl");
     }, [user, loading, navigate]);
 
-    // Pre-fill display name from profile registry and check if registered
+    // Pre-fill entry name from username and check if already entered
     useEffect(() => {
         if (!user) return;
         setEntryName(user.name);
@@ -32,12 +32,12 @@ export default function WorldCupSignUp() {
         async function checkEntry() {
             try {
                 const token = localStorage.getItem("token");
-                const { data } = await axios.get("/api/worldcup/entries/me", {
+                const { data } = await axios.get("/api/nfl_playoffs/entries/me", {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 if (data.entry) setAlreadyIn(true);
             } catch {
-                // No active tournament profile found yet
+                // No entry yet — that's fine
             } finally {
                 setChecking(false);
             }
@@ -49,23 +49,23 @@ export default function WorldCupSignUp() {
         e.preventDefault();
         setError("");
 
-        if (!entryName.trim()) return setError("Please enter a display name for your profile.");
+        if (!entryName.trim()) return setError("Please enter a display name for your entry.");
 
         setSubmitting(true);
         try {
             const token = localStorage.getItem("token");
             const { data } = await axios.post(
-                "/api/worldcup/entries",
+                "/api/nfl_playoffs/entries",
                 { entry_name: entryName.trim() },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             if (data.success) {
                 setSuccess(true);
             } else {
-                setError(data.error || "Profile initialization failed.");
+                setError(data.error || "Sign-up failed.");
             }
         } catch (err) {
-            setError(err.response?.data?.error || "Profile initialization failed — please try again.");
+            setError(err.response?.data?.error || "Sign-up failed — please try again.");
         } finally {
             setSubmitting(false);
         }
@@ -74,35 +74,35 @@ export default function WorldCupSignUp() {
     if (loading || checking) {
         return (
             <div  style={{ textAlign: "center", paddingTop: 80, color: "#6b7280" }}>
-                Verifying entry criteria…
+                Loading…
             </div>
         );
     }
 
     return (
-        <div  style={{ maxWidth: "800px", margin: "0 auto", paddingLeft: "8px", paddingRight: "8px" }}>
+        <div  style={{ background: "#f4f7f9", minHeight: "100vh" }}>
             <div style={{ maxWidth: 480, margin: "0 auto", padding: "40px 16px" }}>
 
-                {/* Tournament Identity Header */}
+                {/* Header */}
                 <div style={{ textAlign: "center", marginBottom: 32 }}>
-                    <div style={{ fontSize: 40, marginBottom: 8 }}><PoolEmoji gameKey="world_cup" /></div>
+                    <div style={{ fontSize: 40, marginBottom: 8 }}><PoolEmoji gameKey="nfl_playoffs_dfs" /></div>
                     <h1 style={{
                         color: NAVY, fontSize: 26, fontWeight: 900,
                         textTransform: "uppercase", letterSpacing: 1, marginBottom: 6,
                     }}>
-                        World Cup 2026 Pool
+                        NFL Playoffs Pool
                     </h1>
                     <p style={{ color: "#6b7280", fontSize: 14 }}>
-                        Predict match outcomes, dominate group stages, and fill out your knockout bracket.
+                        Pick every series, assign confidence points, guess the length for a 2× bonus.
                     </p>
                 </div>
 
                 <div style={{
                     background: "white", borderRadius: 16, padding: 32,
                     boxShadow: "0 4px 24px rgba(0,0,0,0.08)",
-                    borderTop: `5px solid ${NAVY}`,
+                    borderTop: `5px solid ${RED}`,
                 }}>
-                    {/* Already registered check redirect link */}
+                    {/* Already entered */}
                     {alreadyIn && (
                         <div>
                             <div style={{
@@ -110,10 +110,10 @@ export default function WorldCupSignUp() {
                                 borderRadius: 8, padding: "14px 16px",
                                 color: "#166534", fontSize: 14, marginBottom: 24,
                             }}>
-                                ✓ You're already registered! Head to the dashboard to make choices.
+                                ✓ You're already in the pool! Head to Picks to make your selections.
                             </div>
                             <button
-                                onClick={() => navigate("/worldcup/picks")}
+                                onClick={() => navigate("/nfl/picks")}
                                 style={{
                                     width: "100%", padding: 14,
                                     backgroundColor: NAVY, color: "white",
@@ -126,7 +126,7 @@ export default function WorldCupSignUp() {
                         </div>
                     )}
 
-                    {/* Registration Success Form Redirect */}
+                    {/* Success state */}
                     {!alreadyIn && success && (
                         <div>
                             <div style={{
@@ -134,10 +134,10 @@ export default function WorldCupSignUp() {
                                 borderRadius: 8, padding: "14px 16px",
                                 color: "#166534", fontSize: 14, marginBottom: 24,
                             }}>
-                                🎉 Entry generated! Welcome to the pool, <strong>{entryName}</strong>.
+                                🎉 You're in! Welcome to the pool, <strong>{entryName}</strong>.
                             </div>
                             <button
-                                onClick={() => navigate("/worldcup/picks")}
+                                onClick={() => navigate("/nfl/picks")}
                                 style={{
                                     width: "100%", padding: 14,
                                     backgroundColor: NAVY, color: "white",
@@ -145,16 +145,17 @@ export default function WorldCupSignUp() {
                                     fontWeight: 700, fontSize: 15, cursor: "pointer",
                                 }}
                             >
-                                Make Your Picks →
+                                Make your picks →
                             </button>
                         </div>
                     )}
 
-                    {/* Main Profiling Setup Form */}
+                    {/* Sign-up form */}
                     {!alreadyIn && !success && (
                         <form onSubmit={handleSubmit}>
                             <p style={{ fontSize: 14, color: "#374151", marginBottom: 20 }}>
-                                Registering profile under account <strong>{user?.name}</strong>. Customize your display name for public dashboards below.
+                                Signing up as <strong>{user?.name}</strong>. You can set a different
+                                display name for the leaderboard below.
                             </p>
 
                             <div style={{ marginBottom: 20 }}>
@@ -162,9 +163,9 @@ export default function WorldCupSignUp() {
                                     display: "block", fontSize: 13, fontWeight: 600,
                                     color: "#374151", marginBottom: 5,
                                 }}>
-                                    Leaderboard Display Name
+                                    Entry display name
                                     <span style={{ fontWeight: 400, color: "#9ca3af", marginLeft: 6 }}>
-                                        — visible in matrices and standings
+                                        — shown in standings and group picks
                                     </span>
                                 </label>
                                 <input
@@ -180,14 +181,16 @@ export default function WorldCupSignUp() {
                                 />
                             </div>
 
-                            {/* Updated Custom Scoring Explainer Module */}
+                            {/* How it works */}
                             <div style={{
                                 background: "#f8fafc", borderRadius: 8, padding: "14px 16px",
                                 marginBottom: 20, fontSize: 13, color: "#374151",
                                 borderLeft: `3px solid ${GOLD}`,
                             }}>
-                                <strong style={{ display: "block", marginBottom: 6 }}>Tournament Rules</strong>
-                                Pick match paths during the group stage. Correct winners give <strong>1pt</strong>, while accurately predicting a Draw awards a <strong>2pt</strong> bonus. Follow up with a comprehensive path bracket for scaling points (up to 10pts in the Final).
+                                <strong style={{ display: "block", marginBottom: 6 }}>How it works</strong>
+                                Pick the winner of each series and assign confidence points.
+                                Guess the series length correctly and your points double.
+                                Best total at the end of the playoffs wins.
                             </div>
 
                             {error && (
@@ -205,20 +208,20 @@ export default function WorldCupSignUp() {
                                 disabled={submitting}
                                 style={{
                                     width: "100%", padding: 14,
-                                    backgroundColor: submitting ? "#9ca3af" : NAVY,
+                                    backgroundColor: submitting ? "#9ca3af" : RED,
                                     color: "white", border: "none", borderRadius: 8,
                                     fontWeight: 700, fontSize: 15,
                                     cursor: submitting ? "default" : "pointer",
                                 }}
                             >
-                                {submitting ? "Processing Entry…" : "Enter World Cup Pool"}
+                                {submitting ? "Joining…" : "Join the pool"}
                             </button>
                         </form>
                     )}
                 </div>
 
                 <p style={{ textAlign: "center", marginTop: 20, fontSize: 14, color: "#6b7280" }}>
-                    <Link to="/worldcup" style={{ color: NAVY, fontWeight: 600 }}>← Back to World Cup Home</Link>
+                    <Link to="/nfl" style={{ color: NAVY, fontWeight: 600 }}>← Back to NFL home</Link>
                 </p>
             </div>
         </div>

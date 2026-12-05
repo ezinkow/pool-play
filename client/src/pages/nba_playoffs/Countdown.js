@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import PoolEmoji from "../PoolEmoji";
+import PoolEmoji from "../../components/PoolEmoji";
 import axios from "axios";
 
 // First tip-off: Saturday April 18 at noon Central (UTC-5 in April)

@@ -28,7 +28,7 @@ module.exports = (sequelize, DataTypes) => {
         },
         url_path: {
             type: DataTypes.STRING,
-            allowNull: true // Stores strings like "/worldcup", "/nba", "/tourneypickem"
+            allowNull: true // Stores route slugs like "/worldcup", "/nbaplayoffs", "/tourneypickem"
         },
         short_label: {
             type: DataTypes.STRING,

@@ -10,22 +10,20 @@ export default function AdminTeamRandomizer() {
     const [entryCounts, setEntryCounts] = useState({ 1: 0, 2: 0 });
     const [loading, setLoading] = useState(false);
     const [fetchingCount, setFetchingCount] = useState(true);
-
     const token = localStorage.getItem("token");
 
-    // Fetch entry counts for all rooms to show current capacity
     const fetchEntryCounts = async () => {
         setFetchingCount(true);
         try {
             const counts = {};
-            for (let rId of [1, 2]) {
+            for (const roomId of [1, 2]) {
                 const res = await axios.get("/api/nfl_bts/matrix", {
-                    params: { week: 1, room_id: rId },
+                    params: { week: 1, room_id: roomId },
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 const data = res.data;
                 const rows = Array.isArray(data) ? data : (data.data || data.matrix || []);
-                counts[rId] = rows.length;
+                counts[roomId] = rows.length;
             }
             setEntryCounts(counts);
         } catch (err) {
@@ -45,7 +43,6 @@ export default function AdminTeamRandomizer() {
             toast.error(`Room ${selectedRoom} has no entries yet.`);
             return;
         }
-
         if (!window.confirm(`Are you sure you want to randomize team assignments for Room ${selectedRoom} (${count} users)? This will overwrite existing assignments for this room.`)) {
             return;
         }
@@ -72,7 +69,6 @@ export default function AdminTeamRandomizer() {
             <p style={{ fontSize: "14px", color: "#666", marginBottom: "20px" }}>
                 Randomly assign 1 NFC and 1 AFC team per user for an individual room (requires 16 players).
             </p>
-
             <div style={{ marginBottom: "16px" }}>
                 <label style={{ fontWeight: "bold", color: BLUE, marginRight: "10px" }}>Select Room:</label>
                 <select
@@ -84,15 +80,12 @@ export default function AdminTeamRandomizer() {
                     <option value={2}>Room 2 (100 Credit Pool B)</option>
                 </select>
             </div>
-
-            {/* Room Participant Counter Display */}
             <div style={{ marginBottom: "24px", fontSize: "14px", fontWeight: "600", color: "#475569" }}>
                 Current Room Capacity:{" "}
                 <span style={{ color: entryCounts[selectedRoom] === 16 ? "#16a34a" : BLUE }}>
                     {fetchingCount ? "Loading..." : `${entryCounts[selectedRoom]} / 16 entries joined`}
                 </span>
             </div>
-
             <button
                 onClick={handleRandomizeRoom}
                 disabled={loading || fetchingCount || entryCounts[selectedRoom] === 0}
@@ -101,11 +94,11 @@ export default function AdminTeamRandomizer() {
                     color: "white",
                     border: "none",
                     padding: "12px 24px",
-                    borderRadius: "8px",
+                    borderRadius: "6px",
                     fontWeight: 700,
                     cursor: (loading || fetchingCount || entryCounts[selectedRoom] === 0) ? "not-allowed" : "pointer",
                     fontSize: "15px",
-                    opacity: (entryCounts[selectedRoom] === 0) ? 0.6 : 1
+                    opacity: entryCounts[selectedRoom] === 0 ? 0.6 : 1
                 }}
             >
                 {loading ? "Randomizing Room..." : `Randomize Room ${selectedRoom} Teams (${entryCounts[selectedRoom]} Users)`}

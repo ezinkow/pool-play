@@ -1,6 +1,6 @@
 import React from 'react'
-import CountdownDisplay from '../../components/champweek_pickem/CountdownDisplay'
-import CountdownNextGameLock from '../../components/champweek_pickem/CountdownNextGameLock'
+import CountdownDisplay from './CountdownDisplay'
+import CountdownNextGameLock from './CountdownNextGameLock'
 import PoolHomeActions from '../../components/PoolHomeActions'
 import PoolCreditsSubtitle from '../../components/PoolCreditsSubtitle'
 

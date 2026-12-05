@@ -140,20 +140,14 @@ module.exports = function (app) {
         }
     });
 
-    // GET /api/mlb_playoffs/picks?name=X
-    app.get("/api/mlb_playoffs/picks", async (req, res) => {
+    // GET the authenticated user's picks
+    app.get("/api/mlb_playoffs/picks", requireAuth, async (req, res) => {
         try {
-            const { name } = req.query;
-
-            if (!name || name === "undefined" || name === "SELECT YOUR NAME") {
-                return res.json([]);
-            }
-
-            const entry = await MlbPlayoffsEntries.findOne({ where: { entry_name: name } });
-            if (!entry) return res.json([]);
+            const entry = await MlbPlayoffsEntries.findOne({ where: { user_id: req.user.id } });
+            if (!entry) return res.status(403).json({ error: "Join the pool first" });
 
             const picks = await MlbPlayoffsPicks.findAll({
-                where: { user_id: entry.user_id },
+                where: { user_id: req.user.id },
                 include: [{
                     model: MlbPlayoffsSeries,
                     as: 'series',

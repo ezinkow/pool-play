@@ -1,4 +1,10 @@
-const { NbaEntries, Users } = require("../../models");
+const {
+    NbaPlayoffsEntries: NbaEntries,
+    NbaPlayoffsPicks: NbaPicks,
+    NbaPlayoffsSeries: NbaSeries,
+    NbaTiebreaker,
+    Users
+} = require("../../models");
 const requireAuth = require("../../middleware/Requireauth");
 
 module.exports = function (app) {
@@ -7,12 +13,6 @@ module.exports = function (app) {
     app.get("/api/nba_playoffs/entries/check/:name", async (req, res) => {
         try {
             const { name } = req.params;
-
-            // 🧠 ADMIN BYPASS: If the checked account name is 'Admin' or matches 'me',
-            // return true so the frontend pages don't freak out or redirect you away.
-            if (name.toLowerCase() === "admin" || name.toLowerCase() === "me") {
-                return res.json({ exists: true });
-            }
 
             const user = await Users.findOne({ where: { name } });
             if (!user) return res.json({ exists: false });
@@ -25,14 +25,61 @@ module.exports = function (app) {
         }
     });
 
-    // 🧠 BONUS BACKEND PROTECTION: In case your frontend component specifically expects an exact "/me" path literal:
-    app.get("/api/nba_playoffs/entries/me", async (req, res) => {
-        return res.json({ exists: true, entry_name: "Admin View", picks: [] });
+    app.get("/api/nba_playoffs/entries/me", requireAuth, async (req, res) => {
+        try {
+            const entry = await NbaEntries.findOne({ where: { user_id: req.user.id } });
+            res.json({ entry: entry || null });
+        } catch (err) {
+            console.error("Failed to load NBA playoff entry:", err);
+            res.status(500).json({ error: "Failed to load entry" });
+        }
+    });
+
+    app.delete("/api/nba_playoffs/entries/me", requireAuth, async (req, res) => {
+        let transaction;
+        try {
+            transaction = await NbaEntries.sequelize.transaction();
+            const lockedSeries = await NbaSeries.findOne({
+                where: { locked: true },
+                transaction
+            });
+            if (lockedSeries) {
+                await transaction.rollback();
+                return res.status(403).json({ error: "You cannot leave after the pool has locked" });
+            }
+
+            const entry = await NbaEntries.findOne({
+                where: { user_id: req.user.id },
+                transaction
+            });
+            if (!entry) {
+                await transaction.rollback();
+                return res.status(404).json({ error: "Pool entry not found" });
+            }
+
+            await NbaPicks.destroy({ where: { user_id: req.user.id }, transaction });
+            await NbaTiebreaker.destroy({ where: { user_id: req.user.id }, transaction });
+            await entry.destroy({ transaction });
+            await transaction.commit();
+
+            res.json({ success: true });
+        } catch (err) {
+            if (transaction && !transaction.finished) {
+                await transaction.rollback();
+            }
+            console.error("NBA playoff leave error:", err);
+            res.status(500).json({ error: "Failed to leave the pool" });
+        }
     });
 
     // POST /api/nba_playoffs/entries/create
     app.post("/api/nba_playoffs/entries/create", requireAuth, async (req, res) => {
         try {
+            const lockedSeries = await NbaSeries.findOne({ where: { locked: true } });
+            if (lockedSeries) {
+                return res.status(403).json({ error: "Registration is closed" });
+            }
+
             const entry_name = (req.body.entry_name || req.user.name).trim();
 
             if (!entry_name) {

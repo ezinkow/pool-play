@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 // Use clean, explicit token identifiers for the imported module functions
-import GroupPicksGroupStage from '../../components/world_cup/UserPicksDisplay';
-import GroupPicksBracketStage from '../../components/world_cup/BracketStageUserPicksDisplay';
+import GroupPicksGroupStage from './UserPicksDisplay';
+import GroupPicksBracketStage from './BracketStageUserPicksDisplay';
 
 const NAVY = "#13447a";
 const GOLD = "#c89d3c";

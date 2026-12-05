@@ -105,7 +105,7 @@ export default function MlbHome() {
     }
 
     try {
-      await axios.post(`/api/${gameKey}/entries/leave`, {}, {
+      await axios.delete("/api/mlb_playoffs/entries/me", {
         headers: { Authorization: `Bearer ${activeToken}` }
       });
       setUserEntry(null);

@@ -1,6 +1,6 @@
 import React from 'react'
 import CountdownDisplay from '../../components/CountdownDisplay'
-import CountdownNextGameLock from '../../components/tourney_pickem/CountdownNextGameLock'
+import CountdownNextGameLock from './CountdownNextGameLock'
 import PoolRulesCard from '../../components/PoolRulesCard'
 import usePoolMetadata from '../../hooks/usePoolMetadata'
 import PoolHomeActions from '../../components/PoolHomeActions'

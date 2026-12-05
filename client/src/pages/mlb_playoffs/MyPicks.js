@@ -27,7 +27,7 @@ export default function MyPicks() {
         const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
 
         Promise.all([
-            axios.get("/api/mlb_playoffs/picks", { params: { name: user.name }, ...config }),
+            axios.get("/api/mlb_playoffs/picks", config),
             axios.get("/api/mlb_playoffs/standings", config),
         ]).then(([picksRes, standingsRes]) => {
             setPicks(picksRes.data || []);

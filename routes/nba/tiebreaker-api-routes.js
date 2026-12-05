@@ -1,15 +1,16 @@
-const { NbaTiebreaker, NbaSeries, NbaEntries } = require("../../models");
+const {
+    NbaTiebreaker,
+    NbaPlayoffsSeries: NbaSeries,
+    NbaPlayoffsEntries: NbaEntries
+} = require("../../models");
 const requireAuth = require("../../middleware/Requireauth");
 
 module.exports = function (app) {
 
-    // GET /api/nba_playoffs/tiebreaker?name=X — get a user's tiebreaker
-    app.get("/api/nba_playoffs/tiebreaker", async (req, res) => {
+    // GET the authenticated user's tiebreaker
+    app.get("/api/nba_playoffs/tiebreaker", requireAuth, async (req, res) => {
         try {
-            const { name } = req.query;
-            const entry = await NbaEntries.findOne({ where: { entry_name: name } });
-            if (!entry) return res.json(null);
-            const record = await NbaTiebreaker.findOne({ where: { user_id: entry.user_id } });
+            const record = await NbaTiebreaker.findOne({ where: { user_id: req.user.id } });
             res.json(record || null);
         } catch (err) {
             res.status(500).json({ error: "Failed to load tiebreaker" });

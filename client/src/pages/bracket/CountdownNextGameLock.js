@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import PoolEmoji from "../PoolEmoji";
+import PoolEmoji from "../../components/PoolEmoji";
 import axios from "axios";
 
 export default function PoolCountdown() {

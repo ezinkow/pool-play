@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import useAuth from "../hooks/useAuth";
 import useTeamColors from "../hooks/useNCAATeamColors";
 import NotFound from "../pages/NotFound";
-import BTSrandomizer from '../components/nfl_bts/AdminTeamRandomizer';
+import BTSrandomizer from './AdminTeamRandomizer';
 import PoolEmoji from "../components/PoolEmoji";
 
 const NAVY = "#1c61ac";

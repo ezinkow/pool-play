@@ -1,4 +1,4 @@
-const { NbaSeries } = require("../../models");
+const { NbaPlayoffsSeries: NbaSeries } = require("../../models");
 
 module.exports = function (app) {
 

@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import NewsFeed from "../../components/olympics/NewsFeed";
+import NewsFeed from "./NewsFeed";
 import PoolHomeActions from "../../components/PoolHomeActions";
 import PoolEmoji from "../../components/PoolEmoji";
 import PoolCreditsSubtitle from "../../components/PoolCreditsSubtitle";

@@ -1,5 +1,5 @@
 import React from 'react'
-import PlayerStats from '../../components/nfl/PlayerPoolsTable'
+import PlayerStats from './PlayerPoolsTable'
 
 export default function PicksDisplay() {
 

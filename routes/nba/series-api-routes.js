@@ -6,7 +6,7 @@ module.exports = function (app) {
 
     // GET /api/nba_playoffs_series — all series ordered by round then slot
     app.get("/api/nba_playoffs_series", async (req, res) => {
-        const { NbaSeries } = db;
+        const NbaSeries = db.NbaPlayoffsSeries;
         try {
             const series = await NbaSeries.findAll({
                 order: [["round", "ASC"], ["series_slot", "ASC"]],
@@ -20,7 +20,7 @@ module.exports = function (app) {
 
     // GET /api/nba_playoffs_series/active — unlocked series only (open for picks)
     app.get("/api/nba_playoffs_series/active", async (req, res) => {
-        const { NbaSeries } = db;
+        const NbaSeries = db.NbaPlayoffsSeries;
         try {
             const series = await NbaSeries.findAll({
                 where: { locked: false },
@@ -35,7 +35,7 @@ module.exports = function (app) {
 
     // GET /api/nba_playoffs_series/round/:round — all series for a specific round
     app.get("/api/nba_playoffs_series/round/:round", async (req, res) => {
-        const { NbaSeries } = db;
+        const NbaSeries = db.NbaPlayoffsSeries;
         try {
             const series = await NbaSeries.findAll({
                 where: { round: req.params.round },
@@ -50,7 +50,7 @@ module.exports = function (app) {
 
     // GET /api/nba_playoffs_series/live — in-progress and final series (for results display)
     app.get("/api/nba_playoffs_series/live", async (req, res) => {
-        const { NbaSeries } = db;
+        const NbaSeries = db.NbaPlayoffsSeries;
         try {
             const series = await NbaSeries.findAll({
                 where: {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import PoolEmoji from "../PoolEmoji";
+import PoolEmoji from "../../components/PoolEmoji";
 
 export default function PoolCountdown() {
   // 👉 Set pool start time (Central Time)

@@ -1,4 +1,9 @@
-const { NbaPicks, NbaSeries, NbaEntries, NbaTiebreaker } = require("../../models");
+const {
+    NbaPlayoffsPicks: NbaPicks,
+    NbaPlayoffsSeries: NbaSeries,
+    NbaPlayoffsEntries: NbaEntries,
+    NbaTiebreaker
+} = require("../../models");
 
 module.exports = function (app) {
     // GET /api/nba_playoffs/standings

@@ -1,5 +1,5 @@
 import React from 'react'
-import RefreshGamesButton from '../../components/tourney_pickem/RefreshGamesButton'
+import RefreshGamesButton from './RefreshGamesButton'
 
 export default function Games() {
 

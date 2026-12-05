@@ -37,7 +37,7 @@ export default function Picks() {
             const token = localStorage.getItem("token");
             const config = { headers: { Authorization: `Bearer ${token}` } };
 
-            axios.get("/api/mlb_playoffs/picks", { params: { name: user.name }, ...config })
+            axios.get("/api/mlb_playoffs/picks", config)
                 .then(res => {
                     if (res.data && Array.isArray(res.data)) {
                         const mappedPicks = res.data.map(p => ({

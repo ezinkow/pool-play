@@ -1,5 +1,9 @@
 const nbaDb = require("../../models");
-const { NbaPicks, NbaSeries, NbaEntries } = nbaDb;
+const {
+    NbaPlayoffsPicks: NbaPicks,
+    NbaPlayoffsSeries: NbaSeries,
+    NbaPlayoffsEntries: NbaEntries
+} = nbaDb;
 const requireAuth = require("../../middleware/Requireauth");
 
 const ROUND_CONFIG = {
@@ -11,20 +15,14 @@ const ROUND_CONFIG = {
 
 module.exports = function (app) {
 
-    // GET /api/nba_playoffs/picks?name=X
-    app.get("/api/nba_playoffs/picks", async (req, res) => {
+    // GET the authenticated user's picks
+    app.get("/api/nba_playoffs/picks", requireAuth, async (req, res) => {
         try {
-            const { name } = req.query;
-
-            if (!name || name === "undefined" || name === "SELECT YOUR NAME") {
-                return res.json([]);
-            }
-
-            const entry = await NbaEntries.findOne({ where: { entry_name: name } });
-            if (!entry) return res.json([]);
+            const entry = await NbaEntries.findOne({ where: { user_id: req.user.id } });
+            if (!entry) return res.status(403).json({ error: "Join the pool first" });
 
             const picks = await NbaPicks.findAll({
-                where: { user_id: entry.user_id },
+                where: { user_id: req.user.id },
                 include: [{
                     model: NbaSeries,
                     as: 'series',
@@ -62,6 +60,7 @@ module.exports = function (app) {
             const picksByRound = {};
 
             seriesInDb.forEach(s => {
+                if (!ROUND_CONFIG[s.round]) return;
                 if (!picksByRound[s.round]) {
                     picksByRound[s.round] = {
                         config: ROUND_CONFIG[s.round],

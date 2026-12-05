@@ -177,6 +177,7 @@
     "client": "cd client && npm run start",
     "install": "cd client && npm install",
     "build": "cd client && npm run build",
+    "migrate:game-keys": "node scripts/migrate_game_keys.js",
     "heroku-postbuild": "npm run build"
   },
   "author": "",
