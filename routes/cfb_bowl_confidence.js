@@ -218,8 +218,9 @@ module.exports = function (app) {
     // POST /api/cfb_bowl_pickem/picks (Save batch confidence rankings)
     // --------------------------------------------------------
     app.post("/api/cfb_bowl_pickem/picks", requireAuth, async (req, res) => {
-        const t = await db.sequelize.transaction();
+        let t;
         try {
+            t = await db.sequelize.transaction();
             const { picks } = req.body;
 
             if (!Array.isArray(picks)) {
@@ -230,26 +231,49 @@ module.exports = function (app) {
             const allGames = await CfbBowlSeasonGames.findAll({
                 transaction: t
             });
-            const gameMap = {};
-            allGames.forEach(g => { gameMap[g.id] = g; });
+            const gameMap = new Map(allGames.map(game => [String(game.id), game]));
 
             const existingPicks = await CfbBowlPicks.findAll({
                 where: { user_id: req.user.id },
                 transaction: t
             });
-            const existingPickMap = {};
-            existingPicks.forEach(p => { existingPickMap[p.game_id] = p; });
+            const existingPickMap = new Map(existingPicks.map(pick => [String(pick.game_id), pick]));
 
             const totalGames = allGames.length;
             const pointsUsed = new Set();
+            const gameIdsUsed = new Set();
 
             for (const p of picks) {
-                const game = gameMap[p.game_id];
+                if (!p || typeof p !== "object") {
+                    await t.rollback();
+                    return res.status(400).json({ error: "Each pick must be an object." });
+                }
+
+                const gameId = String(p.game_id);
+                const game = gameMap.get(gameId);
+                if (!game) {
+                    await t.rollback();
+                    return res.status(400).json({ error: `Unknown bowl game (${gameId}).` });
+                }
+                if (gameIdsUsed.has(gameId)) {
+                    await t.rollback();
+                    return res.status(400).json({ error: `Duplicate pick for bowl game (${gameId}).` });
+                }
+                gameIdsUsed.add(gameId);
+
+                const pickedTeam = p.picked_team === null || p.picked_team === undefined || p.picked_team === ""
+                    ? null
+                    : p.picked_team;
+                if (pickedTeam !== null && pickedTeam !== game.home_team && pickedTeam !== game.away_team) {
+                    await t.rollback();
+                    return res.status(400).json({ error: "Picked team must be one of the teams in that game." });
+                }
+
                 const isLocked = game && game.game_date && new Date() >= new Date(game.game_date);
 
                 if (!isLocked) {
                     const pts = Number(p.confidence_points);
-                    if (pts < 1 || pts > totalGames) {
+                    if (!Number.isInteger(pts) || pts < 1 || pts > totalGames) {
                         await t.rollback();
                         return res.status(400).json({ error: `Confidence points must be between 1 and ${totalGames}.` });
                     }
@@ -262,23 +286,26 @@ module.exports = function (app) {
             }
 
             for (const p of picks) {
-                const game = gameMap[p.game_id];
-                if (!game) continue;
+                const gameId = String(p.game_id);
+                const game = gameMap.get(gameId);
 
                 const isLocked = game.game_date && new Date() >= new Date(game.game_date);
                 if (isLocked) continue;
 
-                let existingPick = existingPickMap[p.game_id];
+                const existingPick = existingPickMap.get(gameId);
+                const pickedTeam = p.picked_team === null || p.picked_team === undefined || p.picked_team === ""
+                    ? null
+                    : p.picked_team;
                 if (existingPick) {
                     await existingPick.update({
-                        picked_team: p.picked_team,
+                        picked_team: pickedTeam,
                         confidence_points: Number(p.confidence_points)
                     }, { transaction: t });
-                } else {
+                } else if (pickedTeam) {
                     await CfbBowlPicks.create({
                         user_id: req.user.id,
                         game_id: p.game_id,
-                        picked_team: p.picked_team,
+                        picked_team: pickedTeam,
                         confidence_points: Number(p.confidence_points)
                     }, { transaction: t });
                 }
@@ -287,7 +314,7 @@ module.exports = function (app) {
             await t.commit();
             res.json({ success: true, message: "Bowl confidence rankings saved successfully!" });
         } catch (err) {
-            await t.rollback();
+            if (t && !t.finished) await t.rollback();
             console.error("CRITICAL Error saving bowl picks:", err);
             res.status(500).json({ error: err.message || "Failed to save bowl picks" });
         }
@@ -324,9 +351,9 @@ module.exports = function (app) {
                     p.confidence_points,
                     p.status as pick_status,
                     g.winner
-                FROM cfb_bowl_season_games g
-                LEFT JOIN cfb_bowl_entries e ON 1=1
-                LEFT JOIN cfb_bowl_picks p ON e.user_id = p.user_id AND g.id = p.game_id
+                FROM cfb_bowl_games g
+                LEFT JOIN cfb_bowl_pickem_entries e ON 1=1
+                LEFT JOIN cfb_bowl_pickem_picks p ON e.user_id = p.user_id AND g.id = p.game_id
                 ORDER BY e.entry_name ASC, g.game_date ASC;
             `;
 
@@ -406,9 +433,9 @@ module.exports = function (app) {
                     END) as total_points,
                     SUM(CASE WHEN g.winner IS NOT NULL AND g.winner = p.picked_team THEN 1 ELSE 0 END) as wins,
                     SUM(CASE WHEN g.winner IS NOT NULL AND g.winner != p.picked_team THEN 1 ELSE 0 END) as losses
-                FROM cfb_bowl_entries e
-                LEFT JOIN cfb_bowl_picks p ON e.user_id = p.user_id
-                LEFT JOIN cfb_bowl_season_games g ON p.game_id = g.id
+                FROM cfb_bowl_pickem_entries e
+                LEFT JOIN cfb_bowl_pickem_picks p ON e.user_id = p.user_id
+                LEFT JOIN cfb_bowl_games g ON p.game_id = g.id
                 GROUP BY e.user_id, e.entry_name
                 ORDER BY total_points DESC, wins DESC;
             `;

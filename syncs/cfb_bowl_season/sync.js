@@ -34,7 +34,7 @@ async function extractBowlMatchups(data) {
     const matchups = [];
 
     const rankingsMap = await fetchPostseasonTeamRankings();
-    const { CfbBowlSeasonGames } = db;
+    const { CfbBowlGames } = db;
 
     for (const event of data.events) {
         const seasonType = event.season?.type;
@@ -73,7 +73,7 @@ async function extractBowlMatchups(data) {
         const awayColor = awayCompetitor.team.color ? `#${awayCompetitor.team.color.replace('#', '')}` : null;
         const awaySecondaryColor = awayCompetitor.team.alternateColor ? `#${awayCompetitor.team.alternateColor.replace('#', '')}` : (awayCompetitor.team.secondaryColor ? `#${awayCompetitor.team.secondaryColor.replace('#', '')}` : null);
 
-        const existingGame = await CfbBowlSeasonGames.findOne({
+        const existingGame = await CfbBowlGames.findOne({
             where: { id: gameId }
         });
 
@@ -206,14 +206,14 @@ function calculateGameOutcomes(m, homeScore, awayScore) {
 }
 
 async function processBowlMatchup(m) {
-    const { CfbBowlSeasonGames } = db;
+    const { CfbBowlGames } = db;
     try {
-        const existingGame = await CfbBowlSeasonGames.findOne({
+        const existingGame = await CfbBowlGames.findOne({
             where: { id: m.id }
         });
 
         if (!existingGame) {
-            await CfbBowlSeasonGames.create(m);
+            await CfbBowlGames.create(m);
         } else {
             // Note: omitting bowl_logo from m ensures your manual data remains untouched
             await existingGame.update(m);

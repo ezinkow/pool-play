@@ -3893,3 +3893,42 @@ button {
     width: 100%;
   }
 }
+
+@media (max-width: 640px) {
+  .cfb-bowl-picks-controls {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .cfb-bowl-picks-controls .cfb-bowl-view-control,
+  .cfb-bowl-picks-controls .cfb-bowl-auto-control {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .cfb-bowl-picks-controls .cfb-bowl-view-control {
+    flex: none !important;
+  }
+
+  .cfb-bowl-picks-controls .cfb-bowl-auto-control {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cfb-bowl-picks-controls .cfb-bowl-auto-select,
+  .cfb-bowl-picks-controls .cfb-bowl-auto-button {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.app-container.dark-mode div.cfb-bowl-confidence-badge {
+  background: #24364e !important;
+  border-color: #60758f !important;
+}
+
+.app-container.dark-mode .cfb-bowl-confidence-value {
+  color: #f8fafc !important;
+}

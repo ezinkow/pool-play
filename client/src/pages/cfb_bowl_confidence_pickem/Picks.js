@@ -5,6 +5,7 @@ import useAuth from "../../hooks/useAuth";
 import useTeamColors from '../../hooks/useNCAATeamColors';
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import PoolEmoji from "../../components/PoolEmoji";
+import initializeBowlConfidencePicks from "../../utils/initializeBowlConfidencePicks";
 
 import {
     DndContext,
@@ -72,13 +73,15 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
     const isAwayPicked = userPick.picked_team === game.away_team;
     const isHomePicked = userPick.picked_team === game.home_team;
     const displayDate = game.game_date ? new Date(game.game_date).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : "TBD";
+    const favorite = game.favorite || "N/A";
+    const spread = game.spread !== null && game.spread !== undefined ? game.spread : "N/A";
     const confidencePts = userPick.confidence_points || "";
 
     return (
         <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
             {/* Confidence Badge & Arrow Buttons */}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f1f5f9", borderRadius: 4, border: "1px solid #cbd5e1", width: "45px", height: "34px", padding: "0 3px", flexShrink: 0, boxSizing: "border-box" }}>
-                <span style={{ fontSize: "12px", fontWeight: 800, color: BLUE, width: "18px", textAlign: "center" }}>{confidencePts || "-"}</span>
+            <div className="cfb-bowl-confidence-badge" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f1f5f9", borderRadius: 4, border: "1px solid #cbd5e1", width: "45px", height: "34px", padding: "0 3px", flexShrink: 0, boxSizing: "border-box" }}>
+                <span className="cfb-bowl-confidence-value" style={{ fontSize: "12px", fontWeight: 800, color: BLUE, width: "18px", textAlign: "center" }}>{confidencePts || "-"}</span>
                 {!game.isLocked && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 1, justifyContent: "center" }}>
                         <div onPointerDown={(e) => e.stopPropagation()} onClick={() => handleQuickShift(game.id, "up")} style={{ fontSize: "9px", fontWeight: 900, cursor: "pointer", color: "#334155", lineHeight: 1 }}>▲</div>
@@ -87,7 +90,7 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
                 )}
             </div>
 
-            {/* Bowl Logo, Name & Date */}
+            {/* Bowl Logo, Favorite, Spread & Date */}
             <div style={{ display: "flex", alignItems: "center", gap: 6, width: "165px", flexShrink: 0 }}>
                 {game.bowl_logo && (
                     <img src={game.bowl_logo} alt="" style={{ width: 22, height: 22, objectFit: "contain", flexShrink: 0 }} />
@@ -95,6 +98,12 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", lineHeight: 1.1, overflow: "hidden" }}>
                     <div style={{ fontSize: "10px", fontWeight: 800, color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {game.bowl_game || "Bowl Game"}
+                    </div>
+                    <div title={`Favorite: ${favorite}`} style={{ fontSize: "8px", color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        Favorite: {favorite}
+                    </div>
+                    <div title={`Spread: ${spread}`} style={{ fontSize: "8px", color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        Spread: {spread}
                     </div>
                     <div style={{ fontSize: "9px", color: game.isLocked ? RED : "#64748b" }}>
                         {displayDate} {game.isLocked && "🔒"}
@@ -241,20 +250,7 @@ export default function CfbBowlConfidencePicks() {
                 const fetchedGames = res.data.games || res.data || [];
                 const existingPicks = res.data.userPicks || {};
 
-                const initializedPicks = { ...existingPicks };
-                let nextPt = fetchedGames.length;
-                fetchedGames.forEach(g => {
-                    if (!initializedPicks[g.id]) initializedPicks[g.id] = {};
-                    if (!initializedPicks[g.id].confidence_points) {
-                        while (Object.values(initializedPicks).some(p => p.confidence_points === nextPt) && nextPt > 0) {
-                            nextPt--;
-                        }
-                        if (nextPt > 0) {
-                            initializedPicks[g.id].confidence_points = nextPt;
-                            nextPt--;
-                        }
-                    }
-                });
+                const initializedPicks = initializeBowlConfidencePicks(fetchedGames, existingPicks);
 
                 setGames(fetchedGames);
                 setPicks(initializedPicks);
@@ -399,6 +395,8 @@ export default function CfbBowlConfidencePicks() {
             return ptsA - ptsB;
         } else if (sortBy === "kickoff") {
             return dateA - dateB;
+        } else if (sortBy === "spread_desc") {
+            return (Number(b.spread) || 0) - (Number(a.spread) || 0);
         } else if (sortBy === "bowl_asc") {
             return (a.bowl_game || "").localeCompare(b.bowl_game || "");
         }
@@ -411,13 +409,11 @@ export default function CfbBowlConfidencePicks() {
             if (!proceed) return;
         }
 
-        const formattedPicks = Object.keys(picks)
-            .filter(gameId => picks[gameId]?.picked_team)
-            .map(gameId => ({
-                game_id: Number(gameId),
-                picked_team: picks[gameId].picked_team,
-                confidence_points: Number(picks[gameId].confidence_points)
-            }));
+        const formattedPicks = games.map(game => ({
+            game_id: Number(game.id),
+            picked_team: picks[game.id]?.picked_team || null,
+            confidence_points: Number(picks[game.id]?.confidence_points)
+        }));
 
         try {
             await axios.post("/api/cfb_bowl_pickem/picks", {
@@ -490,7 +486,7 @@ export default function CfbBowlConfidencePicks() {
                     </div>
                 </div>
 
-                <div style={{
+                <div className="cfb-bowl-picks-controls" style={{
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
@@ -503,7 +499,7 @@ export default function CfbBowlConfidencePicks() {
                     gap: 8,
                     flexWrap: "wrap"
                 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
+                    <div className="cfb-bowl-view-control" style={{ display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
                         <span style={{ fontSize: "12px", fontWeight: 700, color: "#475569", whiteSpace: "nowrap" }}>View Order:</span>
                         <select
                             value={sortBy}
@@ -523,13 +519,15 @@ export default function CfbBowlConfidencePicks() {
                             <option value="confidence_desc">Highest Confidence First</option>
                             <option value="confidence_asc">Lowest Confidence First</option>
                             <option value="kickoff">Kickoff Time</option>
+                            <option value="spread_desc">Spread: Highest First</option>
                             <option value="bowl_asc">Bowl Name (A-Z)</option>
                         </select>
                     </div>
 
-                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                    <div className="cfb-bowl-auto-control" style={{ display: "flex", gap: 6, alignItems: "center" }}>
                         <span style={{ fontSize: "12px", fontWeight: 700, color: "#475569", whiteSpace: "nowrap" }}>Auto-Rank Picks:</span>
                         <select
+                            className="cfb-bowl-auto-select"
                             value={autoStrategy}
                             onChange={(e) => setAutoStrategy(e.target.value)}
                             style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "12px", fontWeight: 600, background: "#f8fafc", cursor: "pointer" }}
@@ -541,6 +539,7 @@ export default function CfbBowlConfidencePicks() {
                             <option value="random">Random Shuffle</option>
                         </select>
                         <button
+                            className="cfb-bowl-auto-button"
                             onClick={handleAutoAssign}
                             style={{ background: "#f1f5f9", color: BLUE, border: "1px solid #cbd5e1", padding: "5px 10px", borderRadius: 6, fontSize: "12px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}
                         >

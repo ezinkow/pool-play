@@ -4,6 +4,7 @@ import useAuth from "../../hooks/useAuth";
 import useTeamColors from '../../hooks/useNCAATeamColors';
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import LivePulseIndicator from "../../components/picks/LivePulseIndicator";
+import rankBowlGroupPlayers from "../../utils/rankBowlGroupPlayers";
 
 const BLUE = "#0369a1";
 const GOLD = "#c89d3c";
@@ -151,12 +152,7 @@ export default function CfbBowlConfidenceMatrix() {
                 return dateB - dateA; // Newest first
             });
 
-        const playersArr = Object.values(playersMap);
-
-        // Sort players strictly by points earned (descending)
-        playersArr.sort((a, b) => {
-            return b.bowlPointsEarned - a.bowlPointsEarned || b.totalPoints - a.totalPoints || a.user_name.localeCompare(b.user_name);
-        });
+        const playersArr = rankBowlGroupPlayers(Object.values(playersMap));
 
         return {
             gamesList: gamesArr,
@@ -329,8 +325,8 @@ export default function CfbBowlConfidenceMatrix() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {sortedPlayers.map((player, idx) => {
-                                    const rank = sortedPlayers.filter(p => p.totalPoints > player.totalPoints).length + 1;
+                                {sortedPlayers.map((player) => {
+                                    const rank = player.rank;
                                     const isCurrentUser = Number(player.user_id) === Number(user.id);
 
                                     return (
