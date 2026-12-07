@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": "19.6.0"
+    "node": "24.x"
   },
   "proxy": "http://localhost:3001/",
   "dependencies": {
@@ -14,7 +14,6 @@
     "bootstrap": "^5.2.3",
     "concurrently": "^7.6.0",
     "dnd-kit": "^0.0.2",
-    "node": "^19.6.1",
     "react": "^18.2.0",
     "react-bootstrap": "^2.7.0",
     "react-dom": "^18.2.0",
