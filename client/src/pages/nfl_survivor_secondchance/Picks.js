@@ -300,13 +300,8 @@ export default function NflSurvivorSecondChancePicks() {
                                     const awayBadgeStyle = getBadgeStyle(awayPrimary, awaySecondary, isAwayPicked, awayUsed);
                                     const homeBadgeStyle = getBadgeStyle(homePrimary, homeSecondary, isHomePicked, homeUsed);
 
-                                    const awayTileBg = isAwayPicked
-                                        ? `linear-gradient(to right, ${awayPrimary} 100%, ${awayPrimary} 100%)`
-                                        : `linear-gradient(to right, ${awayPrimary} 0%, ${awayPrimary} 0%, transparent 0%), linear-gradient(135deg, ${awayPrimary}12 0%, ${awaySecondary}22 100%)`;
-
-                                    const homeTileBg = isHomePicked
-                                        ? `linear-gradient(to right, ${homePrimary} 100%, ${homePrimary} 100%)`
-                                        : `linear-gradient(to right, ${homePrimary} 0%, ${homePrimary} 0%, transparent 0%), linear-gradient(135deg, ${homePrimary}12 0%, ${homeSecondary}22 100%)`;
+                                    const awayTileBg = `linear-gradient(135deg, ${awayPrimary}12 0%, ${awaySecondary}22 100%)`;
+                                    const homeTileBg = `linear-gradient(135deg, ${homePrimary}12 0%, ${homeSecondary}22 100%)`;
 
                                     return (
                                         <div key={game.id} style={{
@@ -329,10 +324,11 @@ export default function NflSurvivorSecondChancePicks() {
                                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                                                 {/* Away Team Option Box */}
                                                 <div
+                                                    className="pick-selection-option"
                                                     onClick={() => handleMakePick(game.id, game.away_team, awayUsed, locked, isAwayPicked)}
                                                     style={{
                                                         backgroundImage: awayTileBg,
-                                                        backgroundColor: isAwayPicked ? awayPrimary : "transparent",
+                                                        backgroundColor: "transparent",
                                                         borderRadius: 6,
                                                         border: isAwayPicked ? `2px solid #0284c7` : `1px solid ${awayPrimary}40`,
                                                         padding: "6px 6px",
@@ -344,12 +340,11 @@ export default function NflSurvivorSecondChancePicks() {
                                                         textAlign: "center",
                                                         position: "relative",
                                                         boxShadow: isAwayPicked ? `0 0 10px rgba(2, 132, 199, 0.35), inset 0 0 8px ${awayPrimary}` : "0 1px 2px rgba(0,0,0,0.02)",
-                                                        transition: "background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border 0.2s ease",
-                                                        backgroundSize: isAwayPicked ? "100% 100%" : "0% 100%, 100% 100%",
-                                                        backgroundRepeat: "no-repeat",
+                                                        transition: "border 0.2s ease",
                                                         minWidth: 0
                                                     }}
                                                 >
+                                                    <div className="pick-selection-fill" aria-hidden="true" style={{ backgroundColor: awayPrimary, transform: isAwayPicked ? "scaleX(1)" : "scaleX(0)" }} />
                                                     {isAwayPicked && (
                                                         <span style={{
                                                             position: "absolute",
@@ -377,10 +372,11 @@ export default function NflSurvivorSecondChancePicks() {
 
                                                 {/* Home Team Option Box */}
                                                 <div
+                                                    className="pick-selection-option"
                                                     onClick={() => handleMakePick(game.id, game.home_team, homeUsed, locked, isHomePicked)}
                                                     style={{
                                                         backgroundImage: homeTileBg,
-                                                        backgroundColor: isHomePicked ? homePrimary : "transparent",
+                                                        backgroundColor: "transparent",
                                                         borderRadius: 6,
                                                         border: isHomePicked ? `2px solid #0284c7` : `1px solid ${homePrimary}40`,
                                                         padding: "6px 6px",
@@ -392,12 +388,11 @@ export default function NflSurvivorSecondChancePicks() {
                                                         textAlign: "center",
                                                         position: "relative",
                                                         boxShadow: isHomePicked ? `0 0 10px rgba(2, 132, 199, 0.35), inset 0 0 8px ${homePrimary}` : "0 1px 2px rgba(0,0,0,0.02)",
-                                                        transition: "background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border 0.2s ease",
-                                                        backgroundSize: isHomePicked ? "100% 100%" : "0% 100%, 100% 100%",
-                                                        backgroundRepeat: "no-repeat",
+                                                        transition: "border 0.2s ease",
                                                         minWidth: 0
                                                     }}
                                                 >
+                                                    <div className="pick-selection-fill" aria-hidden="true" style={{ backgroundColor: homePrimary, transform: isHomePicked ? "scaleX(1)" : "scaleX(0)" }} />
                                                     {isHomePicked && (
                                                         <span style={{
                                                             position: "absolute",

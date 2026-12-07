@@ -1000,7 +1000,7 @@ button {
   pointer-events: none;
 }
 
-.app-container.dark-mode .pick-team-option>* {
+.app-container.dark-mode .pick-team-option>*:not(.pick-selection-fill) {
   position: relative;
   z-index: 1;
 }
@@ -3931,4 +3931,90 @@ button {
 
 .app-container.dark-mode .cfb-bowl-confidence-value {
   color: #f8fafc !important;
+}
+
+.app-container.dark-mode .cfb-bowl-confidence-select {
+  background: #142136 !important;
+  border-color: #60758f !important;
+}
+
+@media (max-width: 640px) {
+  .cfb-bowl-pick-row {
+    height: auto !important;
+    min-height: 84px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px !important;
+    padding: 6px !important;
+  }
+
+  .cfb-bowl-game-info {
+    width: calc(100% - 88px) !important;
+    flex: 1 1 calc(100% - 88px) !important;
+    min-width: 0;
+  }
+
+  .cfb-bowl-team-option {
+    flex: 1 1 calc(50% - 2px) !important;
+    min-width: 0;
+    height: auto !important;
+    min-height: 42px;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    padding: 4px !important;
+  }
+
+  .cfb-bowl-team-option > .cfb-bowl-team-logo-frame {
+    width: 18px !important;
+    height: 18px !important;
+    flex: 0 0 18px !important;
+  }
+
+  .cfb-bowl-team-logo {
+    width: 12px !important;
+    height: 12px !important;
+  }
+
+  .cfb-bowl-team-name {
+    min-width: 0;
+    white-space: normal !important;
+    overflow: visible !important;
+    overflow-wrap: anywhere;
+    text-overflow: clip !important;
+    text-align: left;
+    line-height: 1.15;
+  }
+}
+
+.cfb-bowl-team-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+
+.cfb-bowl-team-option > :not(.cfb-bowl-team-fill) {
+  position: relative;
+  z-index: 1;
+}
+
+.pick-selection-option {
+  isolation: isolate;
+}
+
+.pick-selection-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+
+.pick-selection-option > :not(.pick-selection-fill) {
+  z-index: 1;
 }

@@ -30,7 +30,16 @@ const GOLD = "#c89d3c";
 const RED = "#D50A0A";
 
 // Sortable Single Row Component
-function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQuickShift }) {
+function SortableGameRow({
+    game,
+    userPick,
+    teamColors,
+    totalGames,
+    lockedConfidencePoints,
+    handleTeamPick,
+    handleQuickShift,
+    handleConfidenceChange
+}) {
     const {
         attributes,
         listeners,
@@ -87,9 +96,9 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
     const confidencePts = userPick.confidence_points || "";
 
     return (
-        <div ref={setNodeRef} style={style}>
+        <div ref={setNodeRef} className="cfb-bowl-pick-row" style={style}>
             {/* Confidence Badge & Arrow Buttons */}
-            <div className="cfb-bowl-confidence-badge" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f1f5f9", borderRadius: 4, border: "1px solid #cbd5e1", width: "54px", height: "34px", padding: "0 2px", flexShrink: 0, boxSizing: "border-box" }}>
+            <div className="cfb-bowl-confidence-badge" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f1f5f9", borderRadius: 4, border: "1px solid #cbd5e1", width: "84px", height: "34px", padding: "0 2px", flexShrink: 0, boxSizing: "border-box" }}>
                 <button
                     ref={setActivatorNodeRef}
                     type="button"
@@ -114,7 +123,38 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
                 >
                     ⠿
                 </button>
-                <span className="cfb-bowl-confidence-value" style={{ fontSize: "12px", fontWeight: 800, color: BLUE, width: "16px", textAlign: "center" }}>{confidencePts || "-"}</span>
+                <select
+                    className="cfb-bowl-confidence-select cfb-bowl-confidence-value"
+                    aria-label={`Confidence points for ${game.bowl_game || "bowl game"}`}
+                    title="Assign confidence points"
+                    value={confidencePts ? String(confidencePts) : ""}
+                    disabled={game.isLocked}
+                    onPointerDown={event => event.stopPropagation()}
+                    onChange={event => handleConfidenceChange(game.id, event.target.value)}
+                    style={{
+                        width: 44,
+                        height: 26,
+                        padding: "0 1px",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 4,
+                        background: "white",
+                        color: BLUE,
+                        fontSize: "11px",
+                        fontWeight: 800,
+                        flexShrink: 0
+                    }}
+                >
+                    {!confidencePts && <option value="">-</option>}
+                    {Array.from({ length: totalGames }, (_, index) => totalGames - index).map(points => (
+                        <option
+                            key={points}
+                            value={points}
+                            disabled={lockedConfidencePoints.has(points) && points !== Number(confidencePts)}
+                        >
+                            {points}
+                        </option>
+                    ))}
+                </select>
                 {!game.isLocked && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 1, justifyContent: "center" }}>
                         <div onPointerDown={(e) => e.stopPropagation()} onClick={() => handleQuickShift(game.id, "up")} style={{ fontSize: "9px", fontWeight: 900, cursor: "pointer", color: "#334155", lineHeight: 1 }}>▲</div>
@@ -124,7 +164,7 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
             </div>
 
             {/* Bowl Logo, Favorite, Spread & Date */}
-            <div style={{ display: "flex", alignItems: "center", gap: 6, width: "165px", flexShrink: 0 }}>
+            <div className="cfb-bowl-game-info" style={{ display: "flex", alignItems: "center", gap: 6, width: "165px", flexShrink: 0 }}>
                 {game.bowl_logo && (
                     <img src={game.bowl_logo} alt="" style={{ width: 22, height: 22, objectFit: "contain", flexShrink: 0 }} />
                 )}
@@ -143,14 +183,13 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
 
             {/* Away Team Box */}
             <div
+                className="cfb-bowl-team-option"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => !game.isLocked && handleTeamPick(game.id, game.away_team, game.game_date)}
                 style={{
                     flex: 1,
-                    backgroundImage: isAwayPicked
-                        ? `linear-gradient(to right, ${awayColor} 100%, ${awayColor} 100%)`
-                        : `linear-gradient(to right, ${awayColor} 0%, ${awayColor} 0%, transparent 0%), linear-gradient(135deg, ${awayColor}26 0%, ${awaySecondary}26 50%, #f8fafc 100%)`,
-                    backgroundColor: isAwayPicked ? awayColor : "transparent",
+                    backgroundImage: `linear-gradient(135deg, ${awayColor}26 0%, ${awaySecondary}26 50%, #f8fafc 100%)`,
+                    backgroundColor: "transparent",
                     borderRadius: 6,
                     border: isAwayPicked ? `2px solid #0284c7` : `1px solid ${awayColor}55`,
                     height: "34px",
@@ -164,42 +203,51 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
                     padding: "0 6px",
                     position: "relative",
                     boxShadow: isAwayPicked ? `0 0 8px rgba(2, 132, 199, 0.3), inset 0 0 6px ${awayColor}` : "none",
-                    transition: "background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border 0.2s ease",
-                    backgroundSize: isAwayPicked ? "100% 100%" : "0% 100%, 100% 100%",
+                    transition: "border 0.2s ease, box-shadow 0.2s ease",
                     backgroundRepeat: "no-repeat"
                 }}
             >
+                <div
+                    className="cfb-bowl-team-fill"
+                    aria-hidden="true"
+                    style={{
+                        backgroundColor: awayColor,
+                        transform: isAwayPicked ? "scaleX(1)" : "scaleX(0)"
+                    }}
+                />
                 {awayLogo && (
-                    <div style={{
-                        background: awaySecondary,
-                        borderRadius: 4,
-                        padding: "2px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        border: `1px solid ${awayColor}`,
-                        width: 20,
-                        height: 20,
-                        flexShrink: 0
-                    }}>
-                        <img src={awayLogo} alt="" style={{ width: 14, height: 14, objectFit: "contain", display: "block" }} />
+                    <div
+                        className="cfb-bowl-team-logo-frame"
+                        style={{
+                            background: awaySecondary,
+                            borderRadius: 4,
+                            padding: "2px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            border: `1px solid ${awayColor}`,
+                            width: 20,
+                            height: 20,
+                            flexShrink: 0
+                        }}
+                    >
+                        <img className="cfb-bowl-team-logo" src={awayLogo} alt="" style={{ width: 14, height: 14, objectFit: "contain", display: "block" }} />
                     </div>
                 )}
-                <span style={{ fontSize: "11px", fontWeight: isAwayPicked ? 800 : 600, color: isAwayPicked ? "#ffffff" : "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                <span className="cfb-bowl-team-name" style={{ fontSize: "11px", fontWeight: isAwayPicked ? 800 : 600, color: isAwayPicked ? "#ffffff" : "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {game.away_team}
                 </span>
             </div>
 
             {/* Home Team Box */}
             <div
+                className="cfb-bowl-team-option"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => !game.isLocked && handleTeamPick(game.id, game.home_team, game.game_date)}
                 style={{
                     flex: 1,
-                    backgroundImage: isHomePicked
-                        ? `linear-gradient(to right, ${homeColor} 100%, ${homeColor} 100%)`
-                        : `linear-gradient(to right, ${homeColor} 0%, ${homeColor} 0%, transparent 0%), linear-gradient(135deg, ${homeColor}26 0%, ${homeSecondary}26 50%, #f8fafc 100%)`,
-                    backgroundColor: isHomePicked ? homeColor : "transparent",
+                    backgroundImage: `linear-gradient(135deg, ${homeColor}26 0%, ${homeSecondary}26 50%, #f8fafc 100%)`,
+                    backgroundColor: "transparent",
                     borderRadius: 6,
                     border: isHomePicked ? `2px solid #0284c7` : `1px solid ${homeColor}55`,
                     height: "34px",
@@ -213,28 +261,38 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
                     padding: "0 6px",
                     position: "relative",
                     boxShadow: isHomePicked ? `0 0 8px rgba(2, 132, 199, 0.3), inset 0 0 6px ${homeColor}` : "none",
-                    transition: "background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border 0.2s ease",
-                    backgroundSize: isHomePicked ? "100% 100%" : "0% 100%, 100% 100%",
+                    transition: "border 0.2s ease, box-shadow 0.2s ease",
                     backgroundRepeat: "no-repeat"
                 }}
             >
+                <div
+                    className="cfb-bowl-team-fill"
+                    aria-hidden="true"
+                    style={{
+                        backgroundColor: homeColor,
+                        transform: isHomePicked ? "scaleX(1)" : "scaleX(0)"
+                    }}
+                />
                 {homeLogo && (
-                    <div style={{
-                        background: homeSecondary,
-                        borderRadius: 4,
-                        padding: "2px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        border: `1px solid ${homeColor}`,
-                        width: 20,
-                        height: 20,
-                        flexShrink: 0
-                    }}>
-                        <img src={homeLogo} alt="" style={{ width: 14, height: 14, objectFit: "contain", display: "block" }} />
+                    <div
+                        className="cfb-bowl-team-logo-frame"
+                        style={{
+                            background: homeSecondary,
+                            borderRadius: 4,
+                            padding: "2px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            border: `1px solid ${homeColor}`,
+                            width: 20,
+                            height: 20,
+                            flexShrink: 0
+                        }}
+                    >
+                        <img className="cfb-bowl-team-logo" src={homeLogo} alt="" style={{ width: 14, height: 14, objectFit: "contain", display: "block" }} />
                     </div>
                 )}
-                <span style={{ fontSize: "11px", fontWeight: isHomePicked ? 800 : 600, color: isHomePicked ? "#ffffff" : "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                <span className="cfb-bowl-team-name" style={{ fontSize: "11px", fontWeight: isHomePicked ? 800 : 600, color: isHomePicked ? "#ffffff" : "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {game.home_team}
                 </span>
             </div>
@@ -433,6 +491,57 @@ export default function CfbBowlConfidencePicks() {
         return 0;
     });
 
+    const lockedConfidencePoints = new Set(
+        sortedGames
+            .filter(game => game.isLocked)
+            .map(game => Number(picks[game.id]?.confidence_points))
+            .filter(points => Number.isInteger(points) && points > 0)
+    );
+
+    const handleConfidenceChange = (gameId, targetValue) => {
+        const targetPoints = Number(targetValue);
+        const currentPoints = Number(picks[gameId]?.confidence_points);
+        if (!Number.isInteger(currentPoints) || currentPoints < 1 || currentPoints > totalGames) {
+            toast.error("This matchup does not have a valid confidence rank.");
+            return;
+        }
+        if (!Number.isInteger(targetPoints) || targetPoints < 1 || targetPoints > totalGames || targetPoints === currentPoints) {
+            return;
+        }
+
+        const targetEntry = Object.entries(picks).find(([otherGameId, pick]) => (
+            otherGameId !== String(gameId) && Number(pick.confidence_points) === targetPoints
+        ));
+        if (targetEntry) {
+            const targetGame = sortedGames.find(game => String(game.id) === targetEntry[0]);
+            if (targetGame?.isLocked) {
+                toast.error("That confidence value belongs to a locked game.");
+                return;
+            }
+        }
+
+        setPicks(prev => {
+            const updatedPicks = {
+                ...prev,
+                [gameId]: {
+                    ...prev[gameId],
+                    confidence_points: targetPoints
+                }
+            };
+
+            if (targetEntry) {
+                const [targetGameId] = targetEntry;
+                updatedPicks[targetGameId] = {
+                    ...prev[targetGameId],
+                    confidence_points: currentPoints
+                };
+            }
+
+            return updatedPicks;
+        });
+        toast.success("Confidence points updated. Don't forget to save.");
+    };
+
     const handleSubmit = async () => {
         if (remainingPicksCount > 0) {
             const proceed = window.confirm(`⚠️ You still have ${remainingPicksCount} unpicked game(s). Do you want to submit your current picks anyway?`);
@@ -487,8 +596,8 @@ export default function CfbBowlConfidencePicks() {
                             <PoolEmoji gameKey="cfb_bowl_pickem" /> {poolTitle || "Bowl Confidence Pick'em"} <PoolEmoji gameKey="cfb_bowl_pickem" />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
-                            Drag the ⠿ handle or use ▲▼ to rank confidence points. Click teams to select. Partial saves are allowed!<br />
-                            <strong>Note: Changes do not save automatically when moving items, you must click Save Rankings to submit.</strong>
+                            Use the rank dropdown, drag the ⠿ handle, or use ▲▼ to set confidence points. Click teams to select. Partial saves are allowed!<br />
+                            <strong>Note: Changes do not save automatically; click Save Rankings to submit.</strong>
                         </p>
 
                         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, flexWrap: "nowrap", overflowX: "auto", paddingBottom: 2 }}>
@@ -588,8 +697,11 @@ export default function CfbBowlConfidencePicks() {
                                     game={game}
                                     userPick={picks[game.id] || {}}
                                     teamColors={teamColors}
+                                    totalGames={totalGames}
+                                    lockedConfidencePoints={lockedConfidencePoints}
                                     handleTeamPick={handleTeamPick}
                                     handleQuickShift={handleQuickShift}
+                                    handleConfidenceChange={handleConfidenceChange}
                                 />
                             ))}
                         </div>

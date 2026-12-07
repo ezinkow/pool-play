@@ -642,13 +642,11 @@ export default function NcaabPickemAtsWeeklyPicks() {
                                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                                             {/* Away Team Option Box */}
                                             <div
-                                                className={`pick-team-option${isAwayPicked ? " is-picked" : ""}`}
+                                                className={`pick-team-option pick-selection-option${isAwayPicked ? " is-picked" : ""}`}
                                                 onClick={() => !isLocked && handleTeamPick(game.id, game.away_team, game.game_date)}
                                                 style={{
-                                                    backgroundImage: isAwayPicked
-                                                        ? `linear-gradient(to right, ${awayColor} 100%, ${awayColor} 100%)`
-                                                        : `linear-gradient(to right, ${awayColor} 0%, ${awayColor} 0%, transparent 0%), linear-gradient(135deg, ${awayColor}26 0%, ${awaySecondary}26 50%, var(--pick-option-neutral, #f8fafc) 100%)`,
-                                                    backgroundColor: isAwayPicked ? awayColor : "transparent",
+                                                    backgroundImage: `linear-gradient(135deg, ${awayColor}26 0%, ${awaySecondary}26 50%, var(--pick-option-neutral, #f8fafc) 100%)`,
+                                                    backgroundColor: "transparent",
                                                     borderRadius: 6,
                                                     border: isAwayPicked ? `2px solid #0284c7` : `1px solid ${awayColor}55`,
                                                     padding: "8px 6px",
@@ -659,12 +657,11 @@ export default function NcaabPickemAtsWeeklyPicks() {
                                                     textAlign: "center",
                                                     position: "relative",
                                                     boxShadow: isAwayPicked ? `0 0 10px rgba(2, 132, 199, 0.35), inset 0 0 8px ${awayColor}` : "none",
-                                                    transition: "background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border 0.2s ease",
-                                                    backgroundSize: isAwayPicked ? "100% 100%" : "0% 100%, 100% 100%",
-                                                    backgroundRepeat: "no-repeat",
+                                                    transition: "border 0.2s ease",
                                                     minWidth: 0
                                                 }}
                                             >
+                                                <div className="pick-selection-fill" aria-hidden="true" style={{ backgroundColor: awayColor, transform: isAwayPicked ? "scaleX(1)" : "scaleX(0)" }} />
                                                 {isAwayPicked && (
                                                     <span style={{ position: "absolute", top: 4, right: 6, fontSize: "10px", color: "#ffffff", fontWeight: 900 }}>✓</span>
                                                 )}
@@ -709,13 +706,11 @@ export default function NcaabPickemAtsWeeklyPicks() {
 
                                             {/* Home Team Option Box */}
                                             <div
-                                                className={`pick-team-option${isHomePicked ? " is-picked" : ""}`}
+                                                className={`pick-team-option pick-selection-option${isHomePicked ? " is-picked" : ""}`}
                                                 onClick={() => !isLocked && handleTeamPick(game.id, game.home_team, game.game_date)}
                                                 style={{
-                                                    backgroundImage: isHomePicked
-                                                        ? `linear-gradient(to right, ${homeColor} 100%, ${homeColor} 100%)`
-                                                        : `linear-gradient(to right, ${homeColor} 0%, ${homeColor} 0%, transparent 0%), linear-gradient(135deg, ${homeColor}26 0%, ${homeSecondary}26 50%, var(--pick-option-neutral, #f8fafc) 100%)`,
-                                                    backgroundColor: isHomePicked ? homeColor : "transparent",
+                                                    backgroundImage: `linear-gradient(135deg, ${homeColor}26 0%, ${homeSecondary}26 50%, var(--pick-option-neutral, #f8fafc) 100%)`,
+                                                    backgroundColor: "transparent",
                                                     borderRadius: 6,
                                                     border: isHomePicked ? `2px solid #0284c7` : `1px solid ${homeColor}55`,
                                                     padding: "8px 6px",
@@ -726,12 +721,11 @@ export default function NcaabPickemAtsWeeklyPicks() {
                                                     textAlign: "center",
                                                     position: "relative",
                                                     boxShadow: isHomePicked ? `0 0 10px rgba(2, 132, 199, 0.35), inset 0 0 8px ${homeColor}` : "none",
-                                                    transition: "background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border 0.2s ease",
-                                                    backgroundSize: isHomePicked ? "100% 100%" : "0% 100%, 100% 100%",
-                                                    backgroundRepeat: "no-repeat",
+                                                    transition: "border 0.2s ease",
                                                     minWidth: 0
                                                 }}
                                             >
+                                                <div className="pick-selection-fill" aria-hidden="true" style={{ backgroundColor: homeColor, transform: isHomePicked ? "scaleX(1)" : "scaleX(0)" }} />
                                                 {isHomePicked && (
                                                     <span style={{ position: "absolute", top: 4, right: 6, fontSize: "10px", color: "#ffffff", fontWeight: 900 }}>✓</span>
                                                 )}

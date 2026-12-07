@@ -239,12 +239,11 @@ export default function Picks() {
                                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
                                         {/* Away Team Option */}
                                         <div
+                                            className="pick-selection-option"
                                             onClick={() => updatePickData(s.id, 'pick', s.away_team)}
                                             style={{
-                                                backgroundImage: isAwayPicked
-                                                    ? `linear-gradient(to right, ${awayColor} 100%, ${awayColor} 100%)`
-                                                    : `linear-gradient(to right, ${awayColor} 0%, ${awayColor} 0%, transparent 0%), linear-gradient(135deg, ${awayColor}26 0%, ${awaySecondary}26 50%, #f8fafc 100%)`,
-                                                backgroundColor: isAwayPicked ? awayColor : "transparent",
+                                                backgroundImage: `linear-gradient(135deg, ${awayColor}26 0%, ${awaySecondary}26 50%, #f8fafc 100%)`,
+                                                backgroundColor: "transparent",
                                                 borderRadius: 8,
                                                 border: isAwayPicked ? `2px solid #0284c7` : `1px solid ${awayColor}55`,
                                                 padding: "10px 8px",
@@ -255,12 +254,11 @@ export default function Picks() {
                                                 textAlign: "center",
                                                 position: "relative",
                                                 boxShadow: isAwayPicked ? `0 0 10px rgba(2, 132, 199, 0.35), inset 0 0 8px ${awayColor}` : "0 1px 3px rgba(0,0,0,0.02)",
-                                                transition: "background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border 0.2s ease, transform 0.1s ease",
-                                                backgroundSize: isAwayPicked ? "100% 100%" : "0% 100%, 100% 100%",
-                                                backgroundRepeat: "no-repeat",
+                                                transition: "border 0.2s ease, transform 0.1s ease",
                                                 minWidth: 0
                                             }}
                                         >
+                                            <div className="pick-selection-fill" aria-hidden="true" style={{ backgroundColor: awayColor, transform: isAwayPicked ? "scaleX(1)" : "scaleX(0)" }} />
                                             {isAwayPicked && (
                                                 <span style={{ position: "absolute", top: 6, right: 8, fontSize: "11px", color: "#ffffff", fontWeight: 900 }}>✓</span>
                                             )}
@@ -291,12 +289,11 @@ export default function Picks() {
 
                                         {/* Home Team Option */}
                                         <div
+                                            className="pick-selection-option"
                                             onClick={() => updatePickData(s.id, 'pick', s.home_team)}
                                             style={{
-                                                backgroundImage: isHomePicked
-                                                    ? `linear-gradient(to right, ${homeColor} 100%, ${homeColor} 100%)`
-                                                    : `linear-gradient(to right, ${homeColor} 0%, ${homeColor} 0%, transparent 0%), linear-gradient(135deg, ${homeColor}26 0%, ${homeSecondary}26 50%, #f8fafc 100%)`,
-                                                backgroundColor: isHomePicked ? homeColor : "transparent",
+                                                backgroundImage: `linear-gradient(135deg, ${homeColor}26 0%, ${homeSecondary}26 50%, #f8fafc 100%)`,
+                                                backgroundColor: "transparent",
                                                 borderRadius: 8,
                                                 border: isHomePicked ? `2px solid #0284c7` : `1px solid ${homeColor}55`,
                                                 padding: "10px 8px",
@@ -307,12 +304,11 @@ export default function Picks() {
                                                 textAlign: "center",
                                                 position: "relative",
                                                 boxShadow: isHomePicked ? `0 0 10px rgba(2, 132, 199, 0.35), inset 0 0 8px ${homeColor}` : "0 1px 3px rgba(0,0,0,0.02)",
-                                                transition: "background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border 0.2s ease, transform 0.1s ease",
-                                                backgroundSize: isHomePicked ? "100% 100%" : "0% 100%, 100% 100%",
-                                                backgroundRepeat: "no-repeat",
+                                                transition: "border 0.2s ease, transform 0.1s ease",
                                                 minWidth: 0
                                             }}
                                         >
+                                            <div className="pick-selection-fill" aria-hidden="true" style={{ backgroundColor: homeColor, transform: isHomePicked ? "scaleX(1)" : "scaleX(0)" }} />
                                             {isHomePicked && (
                                                 <span style={{ position: "absolute", top: 6, right: 8, fontSize: "11px", color: "#ffffff", fontWeight: 900 }}>✓</span>
                                             )}

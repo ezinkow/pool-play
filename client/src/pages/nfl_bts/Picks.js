@@ -348,12 +348,11 @@ export default function NflBtsPicks() {
                                 ].map(item => (
                                     <div
                                         key={item.team}
+                                        className="pick-selection-option"
                                         onClick={() => !isKickoffPassed && handlePickChange(teamKey, 'ats_pick', item.team, matchupData)}
                                         style={{
-                                            backgroundImage: item.isPicked
-                                                ? `linear-gradient(to right, ${item.color} 100%, ${item.color} 100%)`
-                                                : `linear-gradient(to right, ${item.color} 0%, ${item.color} 0%, transparent 0%), linear-gradient(135deg, ${item.color}26 0%, ${item.secondary}26 50%, #f8fafc 100%)`,
-                                            backgroundColor: item.isPicked ? item.color : "transparent",
+                                            backgroundImage: `linear-gradient(135deg, ${item.color}26 0%, ${item.secondary}26 50%, #f8fafc 100%)`,
+                                            backgroundColor: "transparent",
                                             borderRadius: 6,
                                             border: item.isPicked ? `2px solid #0284c7` : `1px solid ${item.color}55`,
                                             padding: "8px 6px",
@@ -364,12 +363,11 @@ export default function NflBtsPicks() {
                                             textAlign: "center",
                                             position: "relative",
                                             boxShadow: item.isPicked ? `0 0 10px rgba(2, 132, 199, 0.35), inset 0 0 8px ${item.color}` : "none",
-                                            transition: "background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border 0.2s ease",
-                                            backgroundSize: item.isPicked ? "100% 100%" : "0% 100%, 100% 100%",
-                                            backgroundRepeat: "no-repeat",
+                                            transition: "border 0.2s ease",
                                             minWidth: 0
                                         }}
                                     >
+                                        <div className="pick-selection-fill" aria-hidden="true" style={{ backgroundColor: item.color, transform: item.isPicked ? "scaleX(1)" : "scaleX(0)" }} />
                                         {item.isPicked && (
                                             <span style={{ position: "absolute", top: 4, right: 6, fontSize: "10px", color: "#ffffff", fontWeight: 900 }}>✓</span>
                                         )}
