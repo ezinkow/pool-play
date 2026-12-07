@@ -1,6 +1,12 @@
 const axios = require("axios");
 const db = require("../../models");
 
+function normalizeFavoriteSpread(spread) {
+    if (spread === null || spread === undefined || spread === "") return null;
+    const value = Number(spread);
+    return Number.isFinite(value) ? -Math.abs(value) : null;
+}
+
 /**
  * 🧠 FETCH TEAM RANKINGS FROM ESPN CORE API FOR POST-SEASON
  */
@@ -78,17 +84,19 @@ async function extractBowlMatchups(data) {
         });
 
         let rawSpread = null;
-        let favoriteTeamSchool = homeTeamSchool;
-        let favoriteTeamId = homeTeamId;
+        let favoriteTeamSchool = "TBD";
+        let favoriteTeamId = null;
 
         const oddsObj = Array.isArray(comp.odds) ? comp.odds[0] : comp.odds;
 
         if (oddsObj) {
-            if (oddsObj.spread !== undefined && oddsObj.spread !== null) {
-                rawSpread = parseFloat(oddsObj.spread);
-            }
-
-            if (oddsObj.details) {
+            if (oddsObj.homeTeamOdds?.favorite) {
+                favoriteTeamSchool = homeTeamSchool;
+                favoriteTeamId = homeTeamId;
+            } else if (oddsObj.awayTeamOdds?.favorite) {
+                favoriteTeamSchool = awayTeamSchool;
+                favoriteTeamId = awayTeamId;
+            } else if (oddsObj.details) {
                 const parts = oddsObj.details.split(" ");
                 const favAbbr = parts[0];
 
@@ -99,6 +107,10 @@ async function extractBowlMatchups(data) {
                     favoriteTeamSchool = awayTeamSchool;
                     favoriteTeamId = awayTeamId;
                 }
+            }
+
+            if (favoriteTeamId !== null && oddsObj.spread !== undefined && oddsObj.spread !== null) {
+                rawSpread = normalizeFavoriteSpread(oddsObj.spread);
             }
         }
 
@@ -118,7 +130,7 @@ async function extractBowlMatchups(data) {
         }
 
         let overUnder = oddsObj?.overUnder !== undefined && oddsObj?.overUnder !== null ? parseFloat(oddsObj.overUnder) : 0.0;
-        let finalSpread = rawSpread !== null ? rawSpread : null;
+        let finalSpread = rawSpread;
 
         const homeScore = homeCompetitor.score !== undefined ? parseInt(homeCompetitor.score, 10) : null;
         const awayScore = awayCompetitor.score !== undefined ? parseInt(awayCompetitor.score, 10) : null;
@@ -139,11 +151,22 @@ async function extractBowlMatchups(data) {
             const isAlreadyFinal = existingGame.status === "STATUS_FINAL" || existingGame.status === "Final" || existingGame.status === "completed";
 
             if ((hoursUntilKickoff <= 48 && !isAlreadyFinal) || isAlreadyFinal) {
-                lockedSpread = existingGame.spread !== null ? existingGame.spread : finalSpread;
-                lockedFavorite = existingGame.favorite || favoriteTeamSchool;
-                lockedFavoriteId = existingGame.favorite_id || favoriteTeamId;
+                const existingSpread = normalizeFavoriteSpread(existingGame.spread);
+                lockedSpread = existingSpread ?? finalSpread;
+                lockedFavorite = existingSpread !== null
+                    ? (existingGame.favorite || favoriteTeamSchool)
+                    : favoriteTeamSchool;
+                lockedFavoriteId = existingSpread !== null
+                    ? (existingGame.favorite_id || favoriteTeamId)
+                    : favoriteTeamId;
                 lockedOverUnder = existingGame.over_under !== null ? existingGame.over_under : overUnder;
                 lockedSpreadOdds = existingGame.spread_odds !== null ? existingGame.spread_odds : homeSpreadOdds;
+            } else if (finalSpread === null) {
+                lockedSpread = normalizeFavoriteSpread(existingGame.spread);
+                if (lockedSpread !== null) {
+                    lockedFavorite = existingGame.favorite || favoriteTeamSchool;
+                    lockedFavoriteId = existingGame.favorite_id || favoriteTeamId;
+                }
             }
         }
 

@@ -75,7 +75,15 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
     const isHomePicked = userPick.picked_team === game.home_team;
     const displayDate = game.game_date ? new Date(game.game_date).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : "TBD";
     const favorite = game.favorite || "N/A";
-    const spread = game.spread !== null && game.spread !== undefined ? game.spread : "N/A";
+    const spreadValue = game.spread !== null && game.spread !== undefined && game.spread !== ""
+        ? Number(game.spread)
+        : null;
+    const spread = spreadValue !== null && Number.isFinite(spreadValue)
+        ? (spreadValue === 0 ? "PK" : spreadValue.toString())
+        : "N/A";
+    const favoriteLine = spread === "N/A"
+        ? "Spread not posted"
+        : `${favorite} (${spread})`;
     const confidencePts = userPick.confidence_points || "";
 
     return (
@@ -124,11 +132,8 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
                     <div style={{ fontSize: "10px", fontWeight: 800, color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {game.bowl_game || "Bowl Game"}
                     </div>
-                    <div title={`Favorite: ${favorite}`} style={{ fontSize: "8px", color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        Favorite: {favorite}
-                    </div>
-                    <div title={`Spread: ${spread}`} style={{ fontSize: "8px", color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        Spread: {spread}
+                    <div title={favoriteLine} style={{ fontSize: "9px", color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {spread === "N/A" ? favoriteLine : `Favorite: ${favoriteLine}`}
                     </div>
                     <div style={{ fontSize: "9px", color: game.isLocked ? RED : "#64748b" }}>
                         {displayDate} {game.isLocked && "🔒"}
@@ -381,7 +386,7 @@ export default function CfbBowlConfidencePicks() {
         } else if (autoStrategy === "kickoff_asc") {
             sortedList.sort((a, b) => new Date(a.game_date || 0) - new Date(b.game_date || 0));
         } else if (autoStrategy === "spread_desc") {
-            sortedList.sort((a, b) => (Number(b.spread) || 0) - (Number(a.spread) || 0));
+            sortedList.sort((a, b) => Math.abs(Number(b.spread) || 0) - Math.abs(Number(a.spread) || 0));
         } else if (autoStrategy === "bowl_asc") {
             sortedList.sort((a, b) => (a.bowl_game || "").localeCompare(b.bowl_game || ""));
         } else if (autoStrategy === "random") {
@@ -421,7 +426,7 @@ export default function CfbBowlConfidencePicks() {
         } else if (sortBy === "kickoff") {
             return dateA - dateB;
         } else if (sortBy === "spread_desc") {
-            return (Number(b.spread) || 0) - (Number(a.spread) || 0);
+            return Math.abs(Number(b.spread) || 0) - Math.abs(Number(a.spread) || 0);
         } else if (sortBy === "bowl_asc") {
             return (a.bowl_game || "").localeCompare(b.bowl_game || "");
         }
