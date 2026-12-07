@@ -203,7 +203,7 @@ export default function GroupPicks() {
 
         <div style={{ textAlign: "center", marginBottom: 12, padding: "0 8px" }}>
           <h2 className="pickem-matrix-title" style={{ color: NAVY, fontSize: "20px", margin: 0, fontWeight: 800 }}>
-            <PoolEmoji gameKey="mlb_playoffs" /> Group Picks Matrix <PoolEmoji gameKey="mlb_playoffs" />
+            <PoolEmoji gameKey="mlb_playoffs" /> Group Picks Matrix <PoolEmoji gameKey="mlb_playoffs" flip />
           </h2>
           <p className="text-subtitle" style={{ color: "#64748b", marginTop: 4, fontSize: "12px" }}>Track participant selections, confidence points, and series length outcomes for active/started series.</p>
         </div>

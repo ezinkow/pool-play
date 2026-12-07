@@ -447,7 +447,7 @@ export default function NflBtsPicks() {
                     {/* Header Title Section */}
                     <div style={{ className:"page-content",textAlign: "center", marginBottom: 20 }}>
                         <h2 style={{ color: BLUE, fontSize: "22px", margin: "0 0 4px 0", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontWeight: 800 }}>
-                            <PoolEmoji gameKey="nfl_bts" /> NFL Beat The Spread <PoolEmoji gameKey="nfl_bts" />
+                            <PoolEmoji gameKey="nfl_bts" /> NFL Beat The Spread <PoolEmoji gameKey="nfl_bts" flip />
                         </h2>
                         <p style={{ color: "#64748b", margin: 0, fontSize: "12px" }}>
                             Make your ATS and Over/Under picks for your assigned weekly teams.

@@ -329,7 +329,7 @@ export default function NflPickemAtsPicks() {
                 }}>
                     <div style={{ textAlign: "center" }}>
                         <h2 style={{ color: BLUE, fontSize: "19px", margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontWeight: 800 }}>
-                            <PoolEmoji gameKey="nfl_pickem_ats" /> NFL Pick'em ATS <PoolEmoji gameKey="nfl_pickem_ats" />
+                            <PoolEmoji gameKey="nfl_pickem_ats" /> NFL Pick'em ATS <PoolEmoji gameKey="nfl_pickem_ats" flip />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
                             Make your ATS picks & assign exactly 3 Best Bets ⭐ (worth 2 points).

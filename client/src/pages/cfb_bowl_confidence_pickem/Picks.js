@@ -593,7 +593,7 @@ export default function CfbBowlConfidencePicks() {
                 }}>
                     <div style={{ textAlign: "center" }}>
                         <h2 style={{ color: BLUE, fontSize: "19px", margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                            <PoolEmoji gameKey="cfb_bowl_pickem" /> {poolTitle || "Bowl Confidence Pick'em"} <PoolEmoji gameKey="cfb_bowl_pickem" />
+                            <PoolEmoji gameKey="cfb_bowl_pickem" /> {poolTitle || "Bowl Confidence Pick'em"} <PoolEmoji gameKey="cfb_bowl_pickem" flip />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
                             Use the rank dropdown, drag the ⠿ handle, or use ▲▼ to set confidence points. Click teams to select. Partial saves are allowed!<br />

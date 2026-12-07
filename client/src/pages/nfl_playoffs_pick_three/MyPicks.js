@@ -72,7 +72,7 @@ export default function NflPlayoffsPickThreeMyPicks() {
 
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <h2 style={{ color: BLUE, fontSize: "24px", margin: 0, fontWeight: 800 }}>
-            <PoolEmoji gameKey="nfl_playoffs_pick_three" /> My Submitted Picks <PoolEmoji gameKey="nfl_playoffs_pick_three" />
+            <PoolEmoji gameKey="nfl_playoffs_pick_three" /> My Submitted Picks <PoolEmoji gameKey="nfl_playoffs_pick_three" flip />
           </h2>
           <p style={{ color: "var(--text-secondary, #64748b)", marginTop: 4, fontSize: "13px" }}>
             Review your roster selections and DFS fantasy scoring performance across all playoff rounds.

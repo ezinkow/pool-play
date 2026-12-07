@@ -141,7 +141,7 @@ export default function NbaSurvivorPicks() {
                 <Toaster />
 
                 <div style={{ textAlign: "center", marginBottom: 12, padding: "0 8px" }}>
-                    <h2 style={{ color: BLUE, fontSize: "22px", margin: 0 }}><PoolEmoji gameKey="nba_survivor" /> NBA Survivor: Week {currentWeek} <PoolEmoji gameKey="nba_survivor" /></h2>
+                    <h2 style={{ color: BLUE, fontSize: "22px", margin: 0 }}><PoolEmoji gameKey="nba_survivor" /> NBA Survivor: Week {currentWeek} <PoolEmoji gameKey="nba_survivor" flip /></h2>
                     <p style={{ color: "#64748b", marginTop: 4, fontSize: "13px" }}>
                         Select a team for week {currentWeek}.<br/>
                         Your team must win ONCE in any of their Friday, Saturday, or Sunday games for you to advance!<br/>

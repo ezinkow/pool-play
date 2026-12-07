@@ -65,7 +65,7 @@ export default function UserSubmit() {
                 marginTop: 24,
             }}>
                 <Toaster />
-                <h2 style={{ color: "var(--primary-navy)", marginBottom: 4,textAlign: "center"  }}><PoolEmoji gameKey="ncaab_tourney_pickem" /> Sign Up <PoolEmoji gameKey="ncaab_tourney_pickem" /></h2>
+                <h2 style={{ color: "var(--primary-navy)", marginBottom: 4,textAlign: "center"  }}><PoolEmoji gameKey="ncaab_tourney_pickem" /> Sign Up <PoolEmoji gameKey="ncaab_tourney_pickem" flip /></h2>
                 <p style={{ color: "#6b7280", fontSize: 14, marginBottom: 24, textAlign: "center"  }}>
                     Create your entry to start making picks.
                 </p>

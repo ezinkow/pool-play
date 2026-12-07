@@ -321,7 +321,7 @@ export default function CfbPickemAtsPicks() {
                 }}>
                     <div style={{ textAlign: "center" }}>
                         <h2 style={{ color: BLUE, fontSize: "19px", margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                            <PoolEmoji gameKey="cfb_pickem_ats" /> {poolTitle || "CFB PICK 'EM ATS"} <PoolEmoji gameKey="cfb_pickem_ats" />
+                            <PoolEmoji gameKey="cfb_pickem_ats" /> {poolTitle || "CFB PICK 'EM ATS"} <PoolEmoji gameKey="cfb_pickem_ats" flip />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
                             Select all {totalMustPicks} must-pick games & up to {maxTotalPicks} total games (up to {maxBestBets} Best Bet{maxBestBets === 1 ? "" : "s"} ⭐).

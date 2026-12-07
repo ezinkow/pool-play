@@ -126,7 +126,7 @@ export default function NflPlayoffsPickThreePicks() {
 
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <h2 style={{ color: BLUE, fontSize: "24px", margin: 0, fontWeight: 800 }}>
-            <PoolEmoji gameKey="nfl_playoffs_pick_three" /> Playoffs Pick Three <PoolEmoji gameKey="nfl_playoffs_pick_three" />
+            <PoolEmoji gameKey="nfl_playoffs_pick_three" /> Playoffs Pick Three <PoolEmoji gameKey="nfl_playoffs_pick_three" flip />
           </h2>
           <p style={{ color: "var(--text-secondary, #64748b)", marginTop: 4, fontSize: "13px" }}>
             Select 1 QB, 1 RB, and 1 WR/TE each week. Players can only be used <strong>once</strong> all postseason!

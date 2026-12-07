@@ -4018,3 +4018,8 @@ button {
 .pick-selection-option > :not(.pick-selection-fill) {
   z-index: 1;
 }
+
+.pool-emoji-flipped {
+  display: inline-block;
+  transform: scaleX(-1);
+}

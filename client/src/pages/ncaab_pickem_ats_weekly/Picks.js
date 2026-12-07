@@ -339,7 +339,7 @@ export default function NcaabPickemAtsWeeklyPicks() {
                 }}>
                     <div style={{ textAlign: "center" }}>
                         <h2 style={{ color: BLUE, fontSize: "19px", margin: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                            <PoolEmoji gameKey="ncaab_pickem_ats_weekly" /> {poolTitle || `NCAAB ATS WEEKLY PICK 'EM (WEEK ${currentWeek})`} <PoolEmoji gameKey="ncaab_pickem_ats_weekly" />
+                            <PoolEmoji gameKey="ncaab_pickem_ats_weekly" /> {poolTitle || `NCAAB ATS WEEKLY PICK 'EM (WEEK ${currentWeek})`} <PoolEmoji gameKey="ncaab_pickem_ats_weekly" flip />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
                             Select all {totalMustPicks} must-pick weekend games & up to 15 total games (up to 3 Best Bets ⭐).
