@@ -1,5 +1,6 @@
 const axios = require("axios");
 const db = require("../../models");
+const buildPostseasonRankingsMap = require("./rankings");
 
 function normalizeFavoriteSpread(spread) {
     if (spread === null || spread === undefined || spread === "") return null;
@@ -8,31 +9,23 @@ function normalizeFavoriteSpread(spread) {
 }
 
 /**
- * 🧠 FETCH TEAM RANKINGS FROM ESPN CORE API FOR POST-SEASON
+ * Fetch postseason team rankings from ESPN's site API.
  */
 async function fetchPostseasonTeamRankings() {
-    const rankingsMap = {};
     try {
-        const rankingsUrl = `http://sports.core.api.espn.com/v2/sports/football/leagues/college-football/seasons/2026/types/3/weeks/1/rankings/1?lang=en&region=us`;
+        const rankingsUrl = `https://site.api.espn.com/apis/site/v2/sports/football/college-football/rankings`;
         const { data } = await axios.get(rankingsUrl, { timeout: 10000 });
-        const ranksArray = data?.ranks || [];
-
-        ranksArray.forEach(item => {
-            const currentRank = item.current;
-            const teamRef = item.team?.$ref;
-
-            if (currentRank && teamRef) {
-                const match = teamRef.match(/\/teams\/(\d+)\?/);
-                if (match && match[1]) {
-                    const teamId = match[1];
-                    rankingsMap[teamId] = parseInt(currentRank, 10);
-                }
-            }
-        });
+        const rankingsMap = buildPostseasonRankingsMap(data);
+        if (Object.keys(rankingsMap).length === 0) {
+            console.warn("[CFB Bowl Sync] Rankings response contained no usable team ranks.");
+        }
+        return rankingsMap;
     } catch (err) {
-        console.log(`[CFB Bowl Sync] Post-season rankings endpoint not active or returned error.`);
+        console.warn(
+            `[CFB Bowl Sync] Failed to fetch post-season rankings: ${err.response?.status || err.message}`
+        );
+        return {};
     }
-    return rankingsMap;
 }
 
 async function extractBowlMatchups(data) {
