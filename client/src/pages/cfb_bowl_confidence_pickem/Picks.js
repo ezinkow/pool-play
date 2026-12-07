@@ -35,6 +35,7 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
         attributes,
         listeners,
         setNodeRef,
+        setActivatorNodeRef,
         transform,
         transition,
         isDragging,
@@ -57,7 +58,7 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
         opacity: isDragging ? 0.4 : 1,
         zIndex: isDragging ? 999 : 1,
         overflow: "hidden",
-        touchAction: "none"
+        touchAction: "pan-y"
     };
 
     const awayMeta = teamColors[game.away_team] || {};
@@ -78,10 +79,34 @@ function SortableGameRow({ game, userPick, teamColors, handleTeamPick, handleQui
     const confidencePts = userPick.confidence_points || "";
 
     return (
-        <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+        <div ref={setNodeRef} style={style}>
             {/* Confidence Badge & Arrow Buttons */}
-            <div className="cfb-bowl-confidence-badge" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f1f5f9", borderRadius: 4, border: "1px solid #cbd5e1", width: "45px", height: "34px", padding: "0 3px", flexShrink: 0, boxSizing: "border-box" }}>
-                <span className="cfb-bowl-confidence-value" style={{ fontSize: "12px", fontWeight: 800, color: BLUE, width: "18px", textAlign: "center" }}>{confidencePts || "-"}</span>
+            <div className="cfb-bowl-confidence-badge" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f1f5f9", borderRadius: 4, border: "1px solid #cbd5e1", width: "54px", height: "34px", padding: "0 2px", flexShrink: 0, boxSizing: "border-box" }}>
+                <button
+                    ref={setActivatorNodeRef}
+                    type="button"
+                    {...attributes}
+                    {...listeners}
+                    aria-label={`Reorder ${game.bowl_game || "bowl game"}`}
+                    title="Drag to reorder"
+                    disabled={game.isLocked}
+                    style={{
+                        border: 0,
+                        background: "transparent",
+                        color: "#64748b",
+                        cursor: game.isLocked ? "default" : "grab",
+                        fontSize: "13px",
+                        lineHeight: 1,
+                        width: 16,
+                        height: 30,
+                        padding: 0,
+                        flexShrink: 0,
+                        touchAction: "none"
+                    }}
+                >
+                    ⠿
+                </button>
+                <span className="cfb-bowl-confidence-value" style={{ fontSize: "12px", fontWeight: 800, color: BLUE, width: "16px", textAlign: "center" }}>{confidencePts || "-"}</span>
                 {!game.isLocked && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 1, justifyContent: "center" }}>
                         <div onPointerDown={(e) => e.stopPropagation()} onClick={() => handleQuickShift(game.id, "up")} style={{ fontSize: "9px", fontWeight: 900, cursor: "pointer", color: "#334155", lineHeight: 1 }}>▲</div>
@@ -457,7 +482,7 @@ export default function CfbBowlConfidencePicks() {
                             <PoolEmoji gameKey="cfb_bowl_pickem" /> {poolTitle || "Bowl Confidence Pick'em"} <PoolEmoji gameKey="cfb_bowl_pickem" />
                         </h2>
                         <p style={{ color: "#666", marginTop: 2, marginBottom: 8, fontSize: "11px", lineHeight: 1.3 }}>
-                            Drag rows or use ▲▼ to rank confidence points. Click teams to select. Partial saves are allowed!<br />
+                            Drag the ⠿ handle or use ▲▼ to rank confidence points. Click teams to select. Partial saves are allowed!<br />
                             <strong>Note: Changes do not save automatically when moving items, you must click Save Rankings to submit.</strong>
                         </p>
 
