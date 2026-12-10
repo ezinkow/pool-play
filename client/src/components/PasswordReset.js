@@ -1,48 +1,59 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
-
-const SECURITY_QUESTIONS = [
-  "What was the name of your first pet?",
-  "What city were you born in?",
-  "What was your childhood nickname?",
-  "What is your mother's maiden name?",
-  "What was the make and model of your first car?",
-  "What elementary school did you attend?"
-];
+import { useLocation, useNavigate } from "react-router-dom";
 
 export default function ChangePassword({ embedded = false }) {
-  const [identifier, setIdentifier] = useState("");
-  const [selectedQuestion, setSelectedQuestion] = useState(SECURITY_QUESTIONS[0]);
-  const [securityAnswer, setSecurityAnswer] = useState("");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [requestSubmitted, setRequestSubmitted] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [done, setDone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async () => {
-    if (!identifier || !selectedQuestion || !securityAnswer || !newPassword || !confirmPassword)
-      return toast.error("All fields are required");
-    if (newPassword !== confirmPassword)
-      return toast.error("Passwords don't match");
+  useEffect(() => {
+    const token = new URLSearchParams(location.search).get("token");
+    if (token) {
+      setResetToken(token);
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  const requestReset = async event => {
+    event.preventDefault();
+    if (!email.trim()) return toast.error("Enter your email address.");
 
     try {
-      const apiUrl = window.location.hostname === "localhost"
-        ? "http://localhost:3001/api/auth/changepassword"
-        : "/api/auth/changepassword";
-
-      const res = await axios.post(apiUrl, {
-        email: identifier,
-        securityQuestion: selectedQuestion,
-        securityAnswer,
-        newPassword
-      });
-
-      if (res.data.success) {
-        setDone(true);
-        toast.success("Password updated!");
-      }
+      setSubmitting(true);
+      await axios.post("/api/auth/password-reset/request", { email: email.trim() });
+      setRequestSubmitted(true);
     } catch (err) {
-      toast.error(err.response?.data?.error || "Something went wrong");
+      toast.error(err.response?.data?.error || "Unable to request a reset link.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resetPassword = async event => {
+    event.preventDefault();
+    if (newPassword !== confirmPassword) return toast.error("Passwords don't match.");
+    if (newPassword.length < 8) return toast.error("Use at least 8 characters for your password.");
+
+    try {
+      setSubmitting(true);
+      await axios.post("/api/auth/password-reset/confirm", {
+        token: resetToken,
+        newPassword,
+      });
+      setDone(true);
+      toast.success("Password updated!");
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Unable to reset your password.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -53,7 +64,9 @@ export default function ChangePassword({ embedded = false }) {
           🔑 Reset Password
         </h2>
         <p className="security-panel-description">
-          Enter your email, select your security question, and provide your answer to change your password.
+          {resetToken
+            ? "Choose a new password for your account."
+            : "Enter your account email and we’ll send you a secure password reset link."}
         </p>
 
         {done ? (
@@ -66,77 +79,92 @@ export default function ChangePassword({ embedded = false }) {
               Back to Login
             </button>
           </div>
-        ) : (
-          <div className="security-panel-form">
+        ) : resetToken ? (
+          <form onSubmit={resetPassword} className="security-panel-form">
             <div>
-              <label className="security-panel-label">
-                Email Address
-              </label>
-              <input
-                type="text"
-                value={identifier}
-                onChange={e => setIdentifier(e.target.value)}
-                placeholder="Enter your email"
-                className="security-panel-input"
-              />
-            </div>
-            <div>
-              <label className="security-panel-label">
-                Security Question
-              </label>
-              <select
-                value={selectedQuestion}
-                onChange={e => setSelectedQuestion(e.target.value)}
-                className="security-panel-input"
-              >
-                {SECURITY_QUESTIONS.map((q, idx) => (
-                  <option key={idx} value={q}>{q}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="security-panel-label">
-                Security Answer
-              </label>
-              <input
-                type="text"
-                value={securityAnswer}
-                onChange={e => setSecurityAnswer(e.target.value)}
-                placeholder="Enter your security answer"
-                className="security-panel-input"
-              />
-            </div>
-            <div>
-              <label className="security-panel-label">
+              <label className="security-panel-label" htmlFor="reset-new-password">
                 New Password
               </label>
               <input
+                id="reset-new-password"
                 type="password"
                 value={newPassword}
-                onChange={e => setNewPassword(e.target.value)}
-                placeholder="New password"
+                onChange={event => setNewPassword(event.target.value)}
+                placeholder="At least 8 characters"
                 className="security-panel-input"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                required
               />
             </div>
             <div>
-              <label className="security-panel-label">
+              <label className="security-panel-label" htmlFor="reset-confirm-password">
                 Confirm Password
               </label>
               <input
+                id="reset-confirm-password"
                 type="password"
                 value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
+                onChange={event => setConfirmPassword(event.target.value)}
                 placeholder="Confirm new password"
                 className="security-panel-input"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                required
               />
             </div>
+            <button type="submit" className="security-panel-submit" disabled={submitting}>
+              {submitting ? "Updating..." : "Update Password"}
+            </button>
             <button
-              onClick={handleSubmit}
-              className="security-panel-submit"
+              type="button"
+              onClick={() => {
+                setResetToken("");
+                navigate("/changepassword", { replace: true });
+              }}
+              className="security-panel-link"
             >
-              Update Password
+              Request a new reset link
+            </button>
+          </form>
+        ) : requestSubmitted ? (
+          <div className="security-panel-success">
+            If an account exists for that email, you’ll receive a reset link shortly. Check your inbox and spam folder.
+            <p className="security-panel-note">
+              The link expires after 20 minutes. If it does not arrive, you can request another link in a minute.
+            </p>
+            <button
+              type="button"
+              onClick={() => setRequestSubmitted(false)}
+              className="security-panel-link"
+            >
+              Request another link
             </button>
           </div>
+        ) : (
+          <form onSubmit={requestReset} className="security-panel-form">
+            <div>
+              <label className="security-panel-label" htmlFor="reset-email">
+                Email Address
+              </label>
+              <input
+                id="reset-email"
+                type="email"
+                value={email}
+                onChange={event => setEmail(event.target.value)}
+                placeholder="Enter your email"
+                className="security-panel-input"
+                autoComplete="email"
+                maxLength={254}
+                required
+              />
+            </div>
+            <button type="submit" className="security-panel-submit" disabled={submitting}>
+              {submitting ? "Sending..." : "Send Reset Link"}
+            </button>
+          </form>
         )}
     </section>
   );

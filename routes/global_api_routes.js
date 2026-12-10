@@ -1,12 +1,42 @@
-const { Users, Tokens, SyncStatus, PoolSettings, CfbRegularSeasonGames } = require("../models");
+const { Users, Tokens, PasswordResetTokens, SyncStatus, PoolSettings, CfbRegularSeasonGames } = require("../models");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const { Op } = require("sequelize");
+const { rateLimit } = require("express-rate-limit");
 const requireAuth = require("../middleware/Requireauth");
 const db = require("../models");
 const Filter = require("bad-words");
+const { sendPasswordResetEmail } = require("../utils/mailer");
+
+const PASSWORD_RESET_TTL_MS = 20 * 60 * 1000;
+const PASSWORD_RESET_COOLDOWN_MS = 60 * 1000;
+const passwordResetRequestLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many reset requests. Please try again later." },
+});
+const passwordResetConfirmLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many reset attempts. Please try again later." },
+});
+
+function getPasswordResetUrl(token) {
+    const defaultBaseUrl = process.env.NODE_ENV === "production"
+        ? "https://pool-play.herokuapp.com"
+        : "http://localhost:3000";
+    const baseUrl = (process.env.APP_URL || defaultBaseUrl).replace(/\/+$/, "");
+    return `${baseUrl}/#/changepassword?token=${encodeURIComponent(token)}`;
+}
 
 module.exports = function (app) {
+    if (process.env.NODE_ENV === "production") {
+        app.set("trust proxy", 1);
+    }
 
     ////////////////////////////
     ////////AUTH ROUTES/////////
@@ -184,40 +214,143 @@ module.exports = function (app) {
         }
     });
 
-    // POST /api/auth/changepassword — reset password using email, question, and answer
-    app.post("/api/auth/changepassword", async (req, res) => {
+    app.post("/api/auth/password-reset/request", passwordResetRequestLimiter, async (req, res) => {
+        const response = {
+            success: true,
+            message: "If an account exists for that email, you will receive a reset link shortly.",
+        };
+        const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+        if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return res.status(400).json({ error: "Enter a valid email address." });
+        }
+
         try {
-            const { email, securityQuestion, securityAnswer, newPassword } = req.body;
+            await PasswordResetTokens.destroy({
+                where: { expires_at: { [Op.lte]: new Date() } },
+            });
 
-            if (!email || !securityAnswer || !newPassword) {
-                return res.status(400).json({ error: "All fields are required" });
+            const user = await Users.findOne({
+                where: db.Sequelize.where(
+                    db.Sequelize.fn("LOWER", db.Sequelize.col("email")),
+                    email.toLowerCase()
+                ),
+            });
+            if (!user) return res.json(response);
+
+            const now = new Date();
+            const token = crypto.randomBytes(32).toString("hex");
+            const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+            let shouldSendEmail = false;
+
+            await db.sequelize.transaction(async transaction => {
+                const existingToken = await PasswordResetTokens.findOne({
+                    where: { user_id: user.id },
+                    transaction,
+                    lock: transaction.LOCK.UPDATE,
+                });
+                if (
+                    existingToken &&
+                    now.getTime() - new Date(existingToken.created_at).getTime() < PASSWORD_RESET_COOLDOWN_MS &&
+                    new Date(existingToken.expires_at) > now
+                ) {
+                    return;
+                }
+
+                if (existingToken) {
+                    await existingToken.update({
+                        token_hash: tokenHash,
+                        expires_at: new Date(now.getTime() + PASSWORD_RESET_TTL_MS),
+                        created_at: now,
+                    }, { transaction });
+                } else {
+                    await PasswordResetTokens.create({
+                        token_hash: tokenHash,
+                        user_id: user.id,
+                        expires_at: new Date(now.getTime() + PASSWORD_RESET_TTL_MS),
+                        created_at: now,
+                    }, { transaction });
+                }
+                shouldSendEmail = true;
+            });
+
+            if (shouldSendEmail) {
+                sendPasswordResetEmail(user.email, getPasswordResetUrl(token)).catch(async mailError => {
+                    console.error("Password reset email failed:", mailError);
+                    try {
+                        await PasswordResetTokens.destroy({ where: { token_hash: tokenHash } });
+                    } catch (cleanupError) {
+                        console.error("Failed to remove unsent password reset token:", cleanupError);
+                    }
+                });
             }
 
-            const user = await Users.findOne({ where: { email: email.trim() } });
-            if (!user) {
-                return res.status(404).json({ error: "User not found" });
-            }
-
-            if (securityQuestion && user.security_question && user.security_question !== securityQuestion) {
-                return res.status(400).json({ error: "Selected security question does not match our records" });
-            }
-
-            if (!user.security_answer) {
-                return res.status(400).json({ error: "No security answer configured for this account. Please contact admin." });
-            }
-
-            const isMatch = await bcrypt.compare(securityAnswer.trim().toLowerCase(), user.security_answer);
-            if (!isMatch) {
-                return res.status(400).json({ error: "Incorrect security answer" });
-            }
-
-            user.password = newPassword;
-            await user.save();
-
-            res.json({ success: true, message: "Password updated successfully" });
+            return res.json(response);
         } catch (err) {
-            console.error("Password reset error:", err);
-            res.status(500).json({ error: "Failed to update password" });
+            console.error("Password reset request failed:", err);
+            return res.status(500).json({ error: "Unable to process the reset request. Please try again later." });
+        }
+    });
+
+    app.post("/api/auth/password-reset/confirm", passwordResetConfirmLimiter, async (req, res) => {
+        const { token, newPassword } = req.body || {};
+        if (
+            typeof token !== "string" ||
+            !/^[a-f0-9]{64}$/i.test(token) ||
+            typeof newPassword !== "string" ||
+            newPassword.length < 8 ||
+            Buffer.byteLength(newPassword, "utf8") > 72
+        ) {
+            return res.status(400).json({
+                error: "Use a valid reset link and a password of at least 8 characters and no more than 72 UTF-8 bytes.",
+            });
+        }
+
+        try {
+            const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+            const now = new Date();
+            const resetCompleted = await db.sequelize.transaction(async transaction => {
+                const resetToken = await PasswordResetTokens.findOne({
+                    where: {
+                        token_hash: tokenHash,
+                        expires_at: { [Op.gt]: now },
+                    },
+                    transaction,
+                    lock: transaction.LOCK.UPDATE,
+                });
+                if (!resetToken) return false;
+
+                const user = await Users.findByPk(resetToken.user_id, {
+                    transaction,
+                    lock: transaction.LOCK.UPDATE,
+                });
+                if (!user) {
+                    await resetToken.destroy({ transaction });
+                    return false;
+                }
+
+                user.password = newPassword;
+                await user.save({ transaction });
+                await PasswordResetTokens.destroy({
+                    where: { user_id: user.id },
+                    transaction,
+                });
+                await Tokens.destroy({
+                    where: { user_id: user.id },
+                    transaction,
+                });
+                return true;
+            });
+
+            if (!resetCompleted) {
+                return res.status(400).json({
+                    error: "This reset link is invalid or expired. Request a new one.",
+                });
+            }
+
+            return res.json({ success: true });
+        } catch (err) {
+            console.error("Password reset confirmation failed:", err);
+            return res.status(500).json({ error: "Unable to reset the password. Please try again later." });
         }
     });
 

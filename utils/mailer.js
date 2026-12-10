@@ -7,9 +7,6 @@ const transporter = nodemailer.createTransport({
     auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS,
-    },
-    tls: {
-        rejectUnauthorized: false
     }
 });
 
@@ -103,4 +100,24 @@ const sendEmail = async (to, subject, message, userName = "Participant", actionU
     }
 };
 
-module.exports = { sendEmail };
+async function sendPasswordResetEmail(to, resetUrl) {
+    const safeResetUrl = resetUrl.replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+    })[character]);
+
+    return transporter.sendMail({
+        from: '"Pool Play" <no-reply@poolplay.com>',
+        to,
+        subject: "Reset your Pool Play password",
+        text: `We received a request to reset your Pool Play password. Use this link within 20 minutes:\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
+        html: `<p>We received a request to reset your Pool Play password.</p>
+            <p><a href="${safeResetUrl}">Reset your password</a></p>
+            <p>This link expires in 20 minutes and can only be used once. If you did not request this, you can ignore this email.</p>`,
+    });
+}
+
+module.exports = { sendEmail, sendPasswordResetEmail };
