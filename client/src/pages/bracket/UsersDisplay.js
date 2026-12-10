@@ -19,8 +19,8 @@ export default function UsersDisplay() {
     useEffect(() => {
         async function fetchUsers() {
             try {
-                const response = await axios("api/ncaab_bracket/users/")
-                setUsers(response.data.sort((a, b) => (a.name > b.name) ? 1 : -1));
+                const response = await axios("/api/ncaab_bracket/entries")
+                setUsers(response.data.sort((a, b) => a.entry_name.localeCompare(b.entry_name)));
             } catch (e) {
                 console.log(e)
             }
@@ -29,11 +29,10 @@ export default function UsersDisplay() {
     }, [])
 
     const tableGrid =
-        users.map(name =>
-            <tr>
+        users.map(entry =>
+            <tr key={entry.id}>
                 <>
-                    <td key={name.id}>{name.name}</td>
-                    <td key={name.name}>{name.paid}</td>
+                    <td>{entry.entry_name}</td>
                 </>
             </tr>
         )
@@ -47,7 +46,6 @@ export default function UsersDisplay() {
                     <thead>
                         <tr>
                             <th>Name</th>
-                            <th>Paid?</th>
                         </tr>
                     </thead>
                     <tbody>

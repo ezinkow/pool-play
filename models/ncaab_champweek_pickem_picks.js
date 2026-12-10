@@ -33,5 +33,13 @@ module.exports = (sequelize, DataTypes) => {
         ]
     });
 
+    NcaabChampWeekPickemPicks.associate = (models) => {
+        NcaabChampWeekPickemPicks.belongsTo(models.NcaabChampWeekGames, {
+            foreignKey: "game_id",
+            targetKey: "id",
+            as: "Game",
+        });
+    };
+
     return NcaabChampWeekPickemPicks;
 };

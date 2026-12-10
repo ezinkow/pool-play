@@ -14,7 +14,6 @@ const TABS = ["South", "East", "Midwest", "West", "Final Four"];
 
 export default function Bracket() {
     const [games, setGames] = useState([]);
-    const [users, setUsers] = useState([]);
     const [selectedUser, setSelectedUser] = useState(null);
     const [userPicks, setUserPicks] = useState({});
     const [standings, setStandings] = useState([]);
@@ -26,11 +25,9 @@ export default function Bracket() {
     useEffect(() => {
         Promise.all([
             axios.get("/api/ncaa_tourney_games"),
-            axios.get("/api/ncaab_bracket/users"),
             axios.get("/api/ncaab_bracket/standings"),
-        ]).then(([gamesRes, usersRes, standingsRes]) => {
+        ]).then(([gamesRes, standingsRes]) => {
             setGames(gamesRes.data);
-            setUsers(usersRes.data);
             setStandings(standingsRes.data);
             setLoading(false);
         });

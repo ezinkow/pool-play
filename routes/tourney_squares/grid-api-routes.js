@@ -28,15 +28,14 @@ module.exports = function (app) {
             if (new Date() >= LOCK_TIME) {
                 return res.status(403).json({ error: "Squares are locked" });
             }
-            const { square_id, owner_name } = req.body;
-            if (!owner_name) return res.status(400).json({ error: "Name required" });
+            const { square_id } = req.body;
 
             const square = await TourneySquaresGrid.findOne({ where: { square_id } });
             if (!square) return res.status(404).json({ error: "Square not found" });
             if (square.owner_name) return res.status(409).json({ error: "Square already claimed" });
 
-            await square.update({ owner_name });
-            res.json({ success: true, square_id, owner_name });
+            await square.update({ owner_name: req.user.name });
+            res.json({ success: true, square_id, owner_name: req.user.name });
         } catch (err) {
             console.error(err);
             res.status(500).json({ error: "Claim failed" });
@@ -49,10 +48,10 @@ module.exports = function (app) {
             if (new Date() >= LOCK_TIME) {
                 return res.status(403).json({ error: "Squares are locked" });
             }
-            const { square_id, owner_name } = req.body;
+            const { square_id } = req.body;
             const square = await TourneySquaresGrid.findOne({ where: { square_id } });
             if (!square) return res.status(404).json({ error: "Square not found" });
-            if (square.owner_name !== owner_name) {
+            if (square.owner_name !== req.user.name) {
                 return res.status(403).json({ error: "You can only unclaim your own squares" });
             }
             await square.update({ owner_name: null });

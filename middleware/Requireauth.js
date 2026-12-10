@@ -13,6 +13,8 @@ const { Users, Tokens } = require("../models");
  */
 async function requireAuth(req, res, next) {
     try {
+        if (req.user) return next();
+
         const authHeader = req.headers["authorization"] || "";
         const token =
             (authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null) ||
@@ -37,6 +39,7 @@ async function requireAuth(req, res, next) {
         });
 
         req.user = user.toJSON();
+        req.authToken = token;
         next();
     } catch (err) {
         console.error("requireAuth error:", err);

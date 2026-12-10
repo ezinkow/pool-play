@@ -4,6 +4,8 @@ const cors = require("cors");
 const path = require("path");
 const bodyParser = require("body-parser");
 const cron = require('node-cron');
+const requireApiMutationAuth = require("./middleware/requireApiMutationAuth");
+const withMysqlAdvisoryLock = require("./jobs/withMysqlAdvisoryLock");
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -12,6 +14,7 @@ app.use(cors());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(bodyParser.json());
+app.use("/api", requireApiMutationAuth);
 
 if (process.env.NODE_ENV === "production") {
   app.use(express.static("client/build"));
@@ -92,6 +95,7 @@ db.sequelize.sync({ force: false, alter: false }).then(() => {
   require("./routes/tourney_pickem/scoreboard-api-routes.js")(app);
   require("./routes/tourney_pickem/adminRefreshGames.js")(app);
   require("./routes/tourney_pickem/picksdisplay-api-routes.js")(app);
+  require("./routes/tourney_pickem/picksdisplay-api-routes.js")(app);
 
   // NCAAB Tourney Squares
   require("./routes/tourney_squares/entries-api-routes.js")(app);
@@ -157,52 +161,45 @@ db.sequelize.sync({ force: false, alter: false }).then(() => {
 
   async function runSync() {
     try {
-      // 1. Define sync tasks mapping exact database sync_file_route strings to runner functions
-      const syncTasks = [
-        { route: "cfb_bowl_season", run: syncCfbBowlSeason },
-        { route: "cfb_season", run: syncCfbRegSeason },
-        { route: "mlb_season", run: syncMlbSeason },
-        { route: "mlb_playoffs", run: syncMlbPlayoffs },
-        { route: "nba_season", run: syncNbaSeason },
-        { route: "nba_playoffs", run: syncNbaPlayoffs },
-        { route: "ncaab_champweek", run: syncNcaabChampWeekPickem },
-        { route: "ncaab_season", run: syncNcaabSeason },
-        { route: "ncaab_tourney", run: syncNcaabTourney },
-        { route: "nfl_season", run: syncNflSeason },
-        { route: "nfl_playoffs", run: syncNflPlayoffsPlayerScores },
-        { route: "olympics", run: syncOlympics },
-        { route: "world_cup", run: syncWorldCup }
-      ];
+      const lockResult = await withMysqlAdvisoryLock(
+        db.sequelize,
+        "poolplay:scheduled-sync",
+        async () => {
+          const syncTasks = [
+            { route: "cfb_bowl_season", run: syncCfbBowlSeason },
+            { route: "cfb_season", run: syncCfbRegSeason },
+            { route: "mlb_season", run: syncMlbSeason },
+            { route: "mlb_playoffs", run: syncMlbPlayoffs },
+            { route: "nba_season", run: syncNbaSeason },
+            { route: "nba_playoffs", run: syncNbaPlayoffs },
+            { route: "ncaab_champweek", run: syncNcaabChampWeekPickem },
+            { route: "ncaab_season", run: syncNcaabSeason },
+            { route: "ncaab_tourney", run: syncNcaabTourney },
+            { route: "nfl_season", run: syncNflSeason },
+            { route: "nfl_playoffs", run: syncNflPlayoffsPlayerScores },
+            { route: "olympics", run: syncOlympics },
+            { route: "world_cup", run: syncWorldCup }
+          ];
 
-      // 2. Fetch all sync control records in a single query
-      const syncStatuses = await db.SyncStatus.findAll();
-      const statusMap = {};
-      syncStatuses.forEach(s => {
-        statusMap[s.sync_file_route] = s;
-      });
+          const syncStatuses = await db.SyncStatus.findAll();
+          const statusMap = {};
+          syncStatuses.forEach(s => {
+            statusMap[s.sync_file_route] = s;
+          });
 
-      // 3. Iterate and evaluate whether each sync is enabled
-      for (const task of syncTasks) {
-        const record = statusMap[task.route];
+          for (const task of syncTasks) {
+            const record = statusMap[task.route];
+            if (!record || !(record.sync_enabled === true || record.sync_enabled === 1)) continue;
 
-        // If a configuration record exists, check if it's enabled
-        if (record) {
-          const isEnabled = record.sync_enabled === true || record.sync_enabled === 1;
-
-          if (!isEnabled) {
-            continue; // Skip this sync if toggled off in the admin dashboard
+            try {
+              await task.run();
+            } catch (taskErr) {
+              console.error(`Sync execution failed for [${task.route}]:`, taskErr.message);
+            }
           }
-        } else {
-          // Skip if no row exists in the database for this route yet
-          continue;
         }
-
-        try {
-          await task.run();
-        } catch (taskErr) {
-          console.error(`Sync execution failed for [${task.route}]:`, taskErr.message);
-        }
-      }
+      );
+      if (!lockResult.acquired) console.info("Skipping sync batch; another process holds the lock.");
     } catch (err) {
       console.error("Background job batch failed:", err);
     }

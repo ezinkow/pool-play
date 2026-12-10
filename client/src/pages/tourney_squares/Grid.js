@@ -1,6 +1,11 @@
 import React, { useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
+import {
+    restoreSharedAccount,
+    signInSharedAccount,
+    signOutSharedAccount,
+} from "../../utils/sharedAccount";
 
 const GOLD = "#c89d3c";
 const BLUE = "#0369a1";
@@ -17,7 +22,6 @@ export default function SquaresGrid() {
     const [selectedUser, setSelectedUser] = useState("SELECT YOUR NAME");
     const [password, setPassword] = useState("");
     const [authenticated, setAuthenticated] = useState(false);
-    const [rememberMe, setRememberMe] = useState(false);
     const [loading, setLoading] = useState(true);
     const isLocked = new Date() >= LOCK_TIME;
 
@@ -28,7 +32,7 @@ export default function SquaresGrid() {
         Promise.all([
             axios.get("/api/ncaab_tourney_squares/grid?grid_id=1"),
             axios.get("/api/ncaab_tourney_squares/grid?grid_id=2"),
-            axios.get("/api/ncaab_tourney_squares/users"),
+            axios.get("/api/auth/users"),
         ]).then(([grid1Res, grid2Res, usersRes]) => {
             setGrid1(grid1Res.data);
             setGrid2(grid2Res.data);
@@ -36,44 +40,35 @@ export default function SquaresGrid() {
             setLoading(false);
         });
 
-        const saved = localStorage.getItem("rememberedUserSquares");
-        if (saved) {
-            const { name, token } = JSON.parse(saved);
-            axios.post("/api/ncaab_tourney_squares/users/verify-token", { name, token })
-                .then(res => {
-                    if (res.data.success) {
-                        setSelectedUser(name);
-                        setAuthenticated(true);
-                    } else {
-                        localStorage.removeItem("rememberedUserSquares");
-                    }
-                })
-                .catch(() => localStorage.removeItem("rememberedUserSquares"));
-        }
+        restoreSharedAccount()
+            .then(account => {
+                if (!account) return;
+                setSelectedUser(account.name);
+                setAuthenticated(true);
+            })
+            .catch(err => {
+                console.error("Failed to restore shared account", err);
+                toast.error("Unable to restore your account.");
+            });
     }, []);
 
     const verify = async () => {
         try {
-            const res = await axios.post("/api/ncaab_tourney_squares/users/verify", { name: selectedUser, password });
-            if (!res.data.success) return toast.error("Wrong password");
+            const account = await signInSharedAccount(selectedUser, password);
+            if (!account.success) return toast.error("Wrong password");
             setAuthenticated(true);
             toast.success("Identity verified!");
-            if (rememberMe) {
-                localStorage.setItem("rememberedUserSquares", JSON.stringify({
-                    name: selectedUser, token: res.data.token
-                }));
-            }
         } catch {
             toast.error("Verify failed");
         }
     };
 
     const logout = async () => {
-        const saved = localStorage.getItem("rememberedUserSquares");
-        if (saved) {
-            const { token } = JSON.parse(saved);
-            await axios.post("/api/ncaab_tourney_squares/users/logout", { token });
-            localStorage.removeItem("rememberedUserSquares");
+        try {
+            await signOutSharedAccount();
+        } catch (err) {
+            console.error("Failed to log out", err);
+            toast.error("Unable to log out.");
         }
         setAuthenticated(false);
         setSelectedUser("SELECT YOUR NAME");
@@ -85,11 +80,11 @@ export default function SquaresGrid() {
         if (!authenticated) return toast.error("Verify your identity first");
         try {
             if (square.owner_name === selectedUser) {
-                await axios.post("/api/ncaab_tourney_squares/unclaim", { square_id: square.square_id, owner_name: selectedUser });
+                await axios.post("/api/ncaab_tourney_squares/unclaim", { square_id: square.square_id });
                 setGrid(prev => prev.map(s => s.square_id === square.square_id ? { ...s, owner_name: null } : s));
                 toast.success("Square unclaimed");
             } else if (!square.owner_name) {
-                await axios.post("/api/ncaab_tourney_squares/claim", { square_id: square.square_id, owner_name: selectedUser });
+                await axios.post("/api/ncaab_tourney_squares/claim", { square_id: square.square_id });
                 setGrid(prev => prev.map(s => s.square_id === square.square_id ? { ...s, owner_name: selectedUser } : s));
                 toast.success("Square claimed!");
             } else {
@@ -183,10 +178,6 @@ export default function SquaresGrid() {
                         <input type="password" value={password} onChange={e => setPassword(e.target.value)}
                             placeholder="Password" onKeyDown={e => e.key === "Enter" && verify()}
                             style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid #ccc", fontSize: 14, minWidth: 140 }} />
-                        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
-                            <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} />
-                            Remember me
-                        </label>
                         <button onClick={verify}
                             style={{ padding: "8px 16px", borderRadius: 6, backgroundColor: BLUE, color: "white", border: "none", fontWeight: 600, cursor: "pointer" }}>
                             Verify Identity

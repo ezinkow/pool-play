@@ -27,7 +27,7 @@ const Scoreboard = () => {
     const [games, setGames] = useState([]);
 
     const fetchGames = async () => {
-        const res = await axios.get("/api/games/history");
+        const res = await axios.get("/api/ncaab_champweek_games/history");
         setGames(res.data.filter((g) => isLiveOrFinal(g.status)));
     };
 
@@ -97,18 +97,16 @@ const Scoreboard = () => {
                                     {/* UNDERDOG */}
                                     <td style={{ padding: "8px 6px", verticalAlign: "middle", whiteSpace: "nowrap" }}>
                                         {g.dog_logo && <img src={g.dog_logo} width="20" alt={g.underdog} title={g.underdog} style={{ marginRight: 3 }} />}
-                                        {g.underdog === g.home_team}
                                         <span className="hide-mobile">
-                                            {g.underdog === g.home_team ? `${g.underdog}` : g.underdog}
+                                            {g.underdog}
                                         </span>
                                     </td>
 
                                     {/* FAVORITE */}
                                     <td style={{ padding: "8px 6px", verticalAlign: "middle", whiteSpace: "nowrap" }}>
                                         {g.fav_logo && <img src={g.fav_logo} width="20" alt={g.favorite} title={g.favorite} style={{ marginRight: 3 }} />}
-                                        {g.favorite === g.home_team}
                                         <span className="hide-mobile">
-                                            {g.favorite === g.home_team ? `${g.favorite}` : g.favorite}
+                                            {g.favorite}
                                         </span>
                                     </td>
                                     <td style={{ padding: "8px 6px", whiteSpace: "nowrap", verticalAlign: "middle" }}>

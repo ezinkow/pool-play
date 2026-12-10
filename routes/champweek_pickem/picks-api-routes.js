@@ -1,5 +1,9 @@
 // Requiring our models
-const { ChampWeekPickemPicks, ChampWeekPickemGames, ChampWeekPickemTiebreaker } = require("../../models");
+const {
+    NcaabChampWeekPickemPicks,
+    NcaabChampWeekGames,
+    NcaabChampWeekPickemTiebreaker,
+} = require("../../models");
 
 module.exports = function (app) {
 
@@ -7,7 +11,7 @@ module.exports = function (app) {
     app.get("/api/ncaab_champweek_pickem/picks", async (req, res) => {
         try {
             const where = req.query.name ? { name: req.query.name } : {};
-            const picks = await ChampWeekPickemPicks.findAll({ where });
+            const picks = await NcaabChampWeekPickemPicks.findAll({ where });
             res.json(picks);
         } catch (err) {
             res.status(500).json({ error: "Failed to load picks" });
@@ -17,10 +21,11 @@ module.exports = function (app) {
     // Create OR Overwrite pick
     app.post("/api/ncaab_champweek_pickem/picks", async function (req, res) {
         try {
-            const { name, game_id, pick, game_date } = req.body;
+            const { game_id, pick, game_date } = req.body;
+            const name = req.user.name;
 
             // Check if pick already exists for this user + game
-            const existingPick = await ChampWeekPickemPicks.findOne({
+            const existingPick = await NcaabChampWeekPickemPicks.findOne({
                 where: {
                     name,
                     game_id
@@ -41,7 +46,7 @@ module.exports = function (app) {
             }
 
             // Otherwise create new pick
-            const newPick = await ChampWeekPickemPicks.create({
+            const newPick = await NcaabChampWeekPickemPicks.create({
                 name,
                 game_id,
                 pick,
@@ -60,7 +65,8 @@ module.exports = function (app) {
     });
 
     app.post("/api/ncaab_champweek_pickem/picks/bulk", async (req, res) => {
-        const { name, picks } = req.body;
+        const { picks } = req.body;
+        const name = req.user.name;
 
         if (!name || !picks || !Array.isArray(picks)) {
             return res.status(400).json({ error: "Invalid data format" });
@@ -80,7 +86,7 @@ module.exports = function (app) {
              * 2. If a (name + game_id) conflict occurs, it updates the specified columns instead.
              * 3. This is ONE single query to the DB (extremely quota-friendly).
              */
-            await ChampWeekPickemPicks.bulkCreate(picksData, {
+            await NcaabChampWeekPickemPicks.bulkCreate(picksData, {
                 updateOnDuplicate: ["pick", "game_date"]
             });
 
@@ -97,11 +103,12 @@ module.exports = function (app) {
     //my picks
     app.get("/api/ncaab_champweek_pickem/mypicks", async (req, res) => {
         try {
-            const picks = await ChampWeekPickemPicks.findAll({
+            const picks = await NcaabChampWeekPickemPicks.findAll({
                 where: { name: req.query.name },
                 include: [
                     {
-                        model: ChampWeekPickemGames,
+                        model: NcaabChampWeekGames,
+                        as: "Game",
                         attributes: [
                             "id",
                             "home_team",

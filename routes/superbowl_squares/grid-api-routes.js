@@ -1,5 +1,4 @@
-const { SuperBowlSquaresGrid } = require("../../models");
-const { SuperBowlGames } = require("../../models");
+const { SuperBowlSquaresGrid, NflSuperBowlGame } = require("../../models");
 const { Op } = require("sequelize");
 
 const LOCK_TIME = new Date("2026-03-19T11:10:00-05:00");
@@ -28,15 +27,14 @@ module.exports = function (app) {
             if (new Date() >= LOCK_TIME) {
                 return res.status(403).json({ error: "Squares are locked" });
             }
-            const { square_id, owner_name } = req.body;
-            if (!owner_name) return res.status(400).json({ error: "Name required" });
+            const { square_id } = req.body;
 
             const square = await SuperBowlSquaresGrid.findOne({ where: { square_id } });
             if (!square) return res.status(404).json({ error: "Square not found" });
             if (square.owner_name) return res.status(409).json({ error: "Square already claimed" });
 
-            await square.update({ owner_name });
-            res.json({ success: true, square_id, owner_name });
+            await square.update({ owner_name: req.user.name });
+            res.json({ success: true, square_id, owner_name: req.user.name });
         } catch (err) {
             console.error(err);
             res.status(500).json({ error: "Claim failed" });
@@ -49,10 +47,10 @@ module.exports = function (app) {
             if (new Date() >= LOCK_TIME) {
                 return res.status(403).json({ error: "Squares are locked" });
             }
-            const { square_id, owner_name } = req.body;
+            const { square_id } = req.body;
             const square = await SuperBowlSquaresGrid.findOne({ where: { square_id } });
             if (!square) return res.status(404).json({ error: "Square not found" });
-            if (square.owner_name !== owner_name) {
+            if (square.owner_name !== req.user.name) {
                 return res.status(403).json({ error: "You can only unclaim your own squares" });
             }
             await square.update({ owner_name: null });
@@ -67,9 +65,9 @@ module.exports = function (app) {
     app.get("/api/nfl_superbowl_squares/results", async (req, res) => {
         try {
             const grid_id = parseInt(req.query.grid_id) || 1;
-            const games = await SuperBowlGamesBracket.findAll({
+            const games = await NflSuperBowlGame.findAll({
                 where: { status: "STATUS_FINAL" },
-                order: [["round", "ASC"], ["bracket_slot", "ASC"]]
+                order: [["game_date", "ASC"]]
             });
             const squares = await SuperBowlSquaresGrid.findAll({ where: { grid_id } });
             const squareMap = {};
@@ -86,12 +84,10 @@ module.exports = function (app) {
                 const loseDigit = loserScore % 10;
                 const key = `${winDigit}-${loseDigit}`;
                 const square = squareMap[key];
-                const payout = ROUND_PAYOUTS[game.round] || 0;
-
                 return {
                     game_id: game.id,
-                    round: game.round,
-                    round_label: game.round_label,
+                    round: 6,
+                    round_label: "Super Bowl",
                     home_team: game.home_team,
                     away_team: game.away_team,
                     home_score: game.home_score,
@@ -101,7 +97,7 @@ module.exports = function (app) {
                     lose_digit: loseDigit,
                     square_id: square?.square_id ?? null,
                     owner_name: square?.owner_name ?? null,
-                    payout,
+                    payout: ROUND_PAYOUTS[6],
                 };
             });
 

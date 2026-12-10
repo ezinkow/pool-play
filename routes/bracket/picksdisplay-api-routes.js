@@ -1,17 +1,26 @@
-const { PicksBracket, GamesBracket, UsersBracket } = require("../../models");
+const {
+    NcaabTourneyBracketEntries,
+    NcaabTourneyBracketPicks,
+    NcaaTourneyGames,
+    Users,
+} = require("../../models");
 
 module.exports = function (app) {
-
     app.get("/api/ncaab_bracket/picks/display", async (req, res) => {
         try {
-            const { name } = req.query;
-            const user = await UsersBracket.findOne({ where: { name } });
-            if (!user) return res.status(404).json({ error: "User not found" });
+            let entry = await NcaabTourneyBracketEntries.findOne({ where: { entry_name: req.query.name } });
+            if (!entry) {
+                const user = await Users.findOne({ where: { name: req.query.name } });
+                if (user) {
+                    entry = await NcaabTourneyBracketEntries.findOne({ where: { user_id: user.id } });
+                }
+            }
+            if (!entry) return res.json([]);
 
-            const picks = await PicksBracket.findAll({
-                where: { user_id: user.id },
+            const picks = await NcaabTourneyBracketPicks.findAll({
+                where: { user_id: entry.id },
                 include: [{
-                    model: GamesBracket,
+                    model: NcaaTourneyGames,
                     attributes: [
                         "id", "round", "round_label", "round_points",
                         "region", "bracket_slot", "status", "winner",
@@ -30,18 +39,16 @@ module.exports = function (app) {
 
     app.get("/api/ncaab_bracket/picks/all", async (req, res) => {
         try {
-            const picks = await PicksBracket.findAll({
-                include: [{
-                    model: UsersBracket,
-                    attributes: ["name"]
-                }]
-            });
-            const flat = picks.map(p => ({
-                game_id: p.game_id,
-                pick: p.pick,
-                name: p.UsersBracket.name,
-            }));
-            res.json(flat);
+            const [entries, picks] = await Promise.all([
+                NcaabTourneyBracketEntries.findAll({ attributes: ["id", "entry_name"] }),
+                NcaabTourneyBracketPicks.findAll({ attributes: ["user_id", "game_id", "pick"] }),
+            ]);
+            const entryNames = Object.fromEntries(entries.map(entry => [entry.id, entry.entry_name]));
+            res.json(picks.map(pick => ({
+                game_id: pick.game_id,
+                pick: pick.pick,
+                name: entryNames[pick.user_id],
+            })).filter(pick => pick.name));
         } catch (err) {
             console.error(err);
             res.status(500).json({ error: "Failed to load all bracket picks" });

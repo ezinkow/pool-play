@@ -1,56 +1,37 @@
-// routes/standings.js
-const { ChampWeekPickemUsers, ChampWeekPickemPicks, ChampWeekPickemGames } = require("../../models");
+const { Users, NcaabChampWeekPickemPicks, NcaabChampWeekGames } = require("../../models");
 
 module.exports = function (app) {
     app.get("/api/ncaab_champweek_pickem/standings", async (req, res) => {
         try {
-            const users = await ChampWeekPickemUsers.findAll({
-                include: [
-                    {
-                        model: ChampWeekPickemPicks,
-                        required: false,
-                        include: [
-                            {
-                                model: ChampWeekPickemGames,
-                                required: false,
-                                where: { status: "STATUS_FINAL" },
-                            },
-                        ],
-                    },
-                ],
-            });
+            const [users, picks, games] = await Promise.all([
+                Users.findAll({ attributes: ["id", "name"] }),
+                NcaabChampWeekPickemPicks.findAll(),
+                NcaabChampWeekGames.findAll(),
+            ]);
+            const gamesById = Object.fromEntries(games.map(game => [game.id, game]));
+            const picksByName = new Map();
+            for (const pick of picks) {
+                if (!picksByName.has(pick.name)) picksByName.set(pick.name, []);
+                picksByName.get(pick.name).push(pick);
+            }
 
-            const standings = users.map((user) => {
+            const standings = users.map(user => {
                 let points = 0;
                 let correct = 0;
                 let missed = 0;
 
-                if (!user.ChampWeekPickemPicks) return {
-                    user_id: user.id,
-                    name: user.name,
-                    points: 0,
-                    correct: 0,
-                    missed: 0,
-                    total_correct: 0,
-                };
+                for (const pick of picksByName.get(user.name) || []) {
+                    const game = gamesById[pick.game_id];
+                    if (!game?.winner || pick.pick !== game.winner) continue;
 
-                user.ChampWeekPickemPicks.forEach((pick) => {
-                    const game = pick.Game;
-                    if (!game) return;
-                    if (!game.winner) return;
-
-                    const isCorrect = pick.pick === game.winner;
-
-                    if (!isCorrect) return;
-
-                    if (pick.missed_pick_flag == true) {
+                    if (pick.missed_pick_flag) {
                         points += 0.5;
                         missed += 1;
                     } else {
                         points += 1;
                         correct += 1;
                     }
-                });
+                }
 
                 return {
                     user_id: user.id,
@@ -63,7 +44,6 @@ module.exports = function (app) {
             });
 
             standings.sort((a, b) => b.points - a.points);
-
             res.json(standings);
         } catch (err) {
             console.error("Standings error:", err);

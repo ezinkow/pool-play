@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
+import {
+    restoreSharedAccount,
+    signInSharedAccount,
+    signOutSharedAccount,
+} from "../../utils/sharedAccount";
 
 const GOLD = "#c89d3c";
 const BLUE = "#13447a";
@@ -248,7 +253,6 @@ export default function MyBracket() {
     const [user, setUser] = useState("SELECT YOUR NAME");
     const [password, setPassword] = useState("");
     const [authenticated, setAuthenticated] = useState(false);
-    const [rememberMe, setRememberMe] = useState(false);
     const [picks, setPicks] = useState({});
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -276,22 +280,21 @@ export default function MyBracket() {
 
     useEffect(() => {
         axios.get("/api/ncaa_tourney_games").then(res => setGames(res.data));
-        axios.get("/api/ncaab_bracket/users").then(res =>
+        axios.get("/api/auth/users").then(res =>
             setUsers(res.data.sort((a, b) => a.name.localeCompare(b.name)))
         );
-        const saved = localStorage.getItem("rememberedUserBracket");
-        if (saved) {
-            const { name, token } = JSON.parse(saved);
-            axios.post("/api/ncaab_bracket/users/verify-token", { name, token })
-                .then(res => {
-                    if (res.data.success) {
-                        setUser(name);
-                        setAuthenticated(true);
-                        loadTiebreaker(name);
-                    } else localStorage.removeItem("rememberedUserBracket");
-                })
-                .catch(() => localStorage.removeItem("rememberedUserBracket"));
-        }
+        restoreSharedAccount()
+            .then(async account => {
+                if (!account) return;
+                await axios.post("/api/ncaab_bracket/entries/create", {});
+                setUser(account.name);
+                setAuthenticated(true);
+                loadTiebreaker(account.name);
+            })
+            .catch(err => {
+                console.error("Failed to restore shared account", err);
+                toast.error("Unable to restore your account.");
+            });
     }, []);
 
     useEffect(() => {
@@ -308,23 +311,21 @@ export default function MyBracket() {
 
     const verify = async () => {
         try {
-            const res = await axios.post("/api/ncaab_bracket/users/verify", { name: user, password });
-            if (!res.data.success) return toast.error("Wrong password");
+            const account = await signInSharedAccount(user, password);
+            if (!account.success) return toast.error("Wrong password");
+            await axios.post("/api/ncaab_bracket/entries/create", {});
             setAuthenticated(true);
             toast.success("Identity verified!");
-            if (rememberMe) {
-                localStorage.setItem("rememberedUserBracket", JSON.stringify({ name: user, token: res.data.token }));
-            }
             loadTiebreaker(user);
         } catch { toast.error("Verify failed"); }
     };
 
     const logout = async () => {
-        const saved = localStorage.getItem("rememberedUserBracket");
-        if (saved) {
-            const { token } = JSON.parse(saved);
-            await axios.post("/api/ncaab_bracket/users/logout", { token });
-            localStorage.removeItem("rememberedUserBracket");
+        try {
+            await signOutSharedAccount();
+        } catch (err) {
+            console.error("Failed to log out", err);
+            toast.error("Unable to log out.");
         }
         setAuthenticated(false);
         setUser("SELECT YOUR NAME");
@@ -441,10 +442,6 @@ export default function MyBracket() {
                             <input type="password" value={password} onChange={e => setPassword(e.target.value)}
                                 placeholder="Password" onKeyDown={e => e.key === "Enter" && verify()}
                                 style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #ccc", fontSize: 13, minWidth: 120 }} />
-                            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "white", cursor: "pointer" }}>
-                                <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} />
-                                Remember me
-                            </label>
                             <button onClick={verify}
                                 style={{ padding: "6px 14px", borderRadius: 6, backgroundColor: GOLD, color: BLUE, border: "none", fontWeight: 700, cursor: "pointer" }}>
                                 Verify

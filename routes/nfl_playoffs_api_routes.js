@@ -1,5 +1,6 @@
 const { NflPlayoffsPlayers, PoolSettings } = require("../models");
 const requireAuth = require("../middleware/Requireauth");
+const requireAdmin = require("../middleware/requireAdmin");
 const { Op } = require("sequelize");
 const db = require("../models");
 
@@ -33,12 +34,8 @@ module.exports = function (app) {
     // --------------------------------------------------------
     // POST /api/nfl_playoffs/players/sync (Admin/Cron sync for player stats & elimination status)
     // --------------------------------------------------------
-    app.post("/api/nfl_playoffs/players/sync", requireAuth, async (req, res) => {
+    app.post("/api/nfl_playoffs/players/sync", requireAdmin, async (req, res) => {
         try {
-            if (!req.user.is_admin) {
-                return res.status(403).json({ error: "Unauthorized admin action." });
-            }
-
             const { players } = req.body; // Expects an array of player stat objects from external provider
             if (!Array.isArray(players)) {
                 return res.status(400).json({ error: "Invalid players payload." });

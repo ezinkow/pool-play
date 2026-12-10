@@ -1,4 +1,4 @@
-const { BracketEntries, Users } = require("../../models");
+const { NcaabTourneyBracketEntries, Users } = require("../../models");
 const requireAuth = require("../../middleware/Requireauth");
 
 module.exports = function (app) {
@@ -8,7 +8,7 @@ module.exports = function (app) {
         try {
             const user = await Users.findOne({ where: { name: req.params.name } });
             if (!user) return res.json({ exists: false });
-            const entry = await NbaEntries.findOne({ where: { user_id: user.id } });
+            const entry = await NcaabTourneyBracketEntries.findOne({ where: { user_id: user.id } });
             res.json({ exists: !!entry });
         } catch (err) {
             console.error(err);
@@ -26,12 +26,12 @@ module.exports = function (app) {
             }
 
             // Check if display name is taken by someone else
-            const nameTaken = await NbaEntries.findOne({ where: { entry_name } });
+            const nameTaken = await NcaabTourneyBracketEntries.findOne({ where: { entry_name } });
             if (nameTaken && nameTaken.user_id !== req.user.id) {
                 return res.status(400).json({ error: "That display name is already taken" });
             }
 
-            const [entry, created] = await NbaEntries.findOrCreate({
+            const [entry, created] = await NcaabTourneyBracketEntries.findOrCreate({
                 where: { user_id: req.user.id },
                 defaults: { entry_name },
             });
@@ -46,7 +46,7 @@ module.exports = function (app) {
     // GET /api/ncaab_bracket/entries
     app.get("/api/ncaab_bracket/entries", async (req, res) => {
         try {
-            const entries = await NbaEntries.findAll({
+            const entries = await NcaabTourneyBracketEntries.findAll({
                 attributes: ["id", "user_id", "entry_name", "createdAt"],
             });
             res.json(entries);

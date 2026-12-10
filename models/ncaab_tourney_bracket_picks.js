@@ -15,7 +15,7 @@ module.exports = (sequelize, DataTypes) => {
 
     NcaabTourneyBracketPicks.associate = (models) => {
         NcaabTourneyBracketPicks.belongsTo(models.NcaabTourneyBracketEntries, { foreignKey: 'user_id' });
-        NcaabTourneyBracketPicks.belongsTo(models.NcaabTourneyGames, { foreignKey: 'game_id', targetKey: 'id' });
+        NcaabTourneyBracketPicks.belongsTo(models.NcaaTourneyGames, { foreignKey: 'game_id', targetKey: 'id' });
     };
 
     return NcaabTourneyBracketPicks;

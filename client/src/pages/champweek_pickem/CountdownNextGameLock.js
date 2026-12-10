@@ -11,7 +11,7 @@ export default function PoolCountdown() {
     const [tipTimeLeft, setTipTimeLeft] = useState(null);
 
     useEffect(() => {
-        axios.get("/api/games").then(res => {
+        axios.get("/api/ncaab_champweek_games").then(res => {
             const now = new Date();
 
             // Next line lock

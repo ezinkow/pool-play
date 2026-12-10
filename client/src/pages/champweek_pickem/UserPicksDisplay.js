@@ -7,15 +7,15 @@ export default function PlayerPicksMatrix() {
   const [standings, setStandings] = useState([]);
 
   useEffect(() => {
-    axios.get("/api/games/finishedAndInProgress").then(r =>
+    axios.get("/api/ncaab_champweek_games/finishedAndInProgress").then(r =>
       setGames(
         r.data
           .filter(g => g.status === "STATUS_FINAL" || g.status === "STATUS_HALFTIME" || g.status === "STATUS_IN_PROGRESS")
           .sort((b, a) => new Date(a.game_date) - new Date(b.game_date))
       )
     );
-    axios.get("/api/picks").then(r => setPicks(r.data));
-    axios.get("/api/standings").then(r => setStandings(r.data));
+    axios.get("/api/ncaab_champweek_pickem/picks").then(r => setPicks(r.data));
+    axios.get("/api/ncaab_champweek_pickem/standings").then(r => setStandings(r.data));
   }, []);
 
   useEffect(() => {

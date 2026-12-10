@@ -1,10 +1,10 @@
-const { TourneyPickemGames } = require("../../models");
+const { NcaabTourneyGames } = require("../../models");
 
 module.exports = function (app) {
 
   app.get("/api/ncaa_tourney_games/history", async (req, res) => {
     try {
-      const games = await TourneyPickemGames.findAll({
+      const games = await NcaabTourneyGames.findAll({
         order: [["game_date", "DESC"]]
       });
       res.json(games.map(g => ({

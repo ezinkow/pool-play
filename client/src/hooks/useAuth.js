@@ -10,6 +10,9 @@ export default function useAuth() {
 
     // On mount, verify any stored token
     useEffect(() => {
+        const handleAuthChange = event => setUser(event.detail.user);
+        window.addEventListener("poolplay:authchange", handleAuthChange);
+
         async function verify() {
             const token = localStorage.getItem(STORAGE_KEY_TOKEN);
             const name = localStorage.getItem(STORAGE_KEY_NAME);
@@ -36,6 +39,8 @@ export default function useAuth() {
             }
         }
         verify();
+
+        return () => window.removeEventListener("poolplay:authchange", handleAuthChange);
     }, []);
 
     const login = useCallback(async (name, password) => {

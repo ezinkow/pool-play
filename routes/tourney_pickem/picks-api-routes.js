@@ -1,18 +1,27 @@
-const { TourneyPickemPicks, TourneyPickemGames, TourneyPickemEntries, TourneyPickemTiebreaker } = require("../../models");
+const {
+    NcaabTourneyPickemEntries,
+    NcaabTourneyPickemPicks,
+    NcaabTourneyPickemTiebreaker,
+    NcaabTourneyGames,
+    Users,
+} = require("../../models");
+
+async function findEntryByName(name) {
+    const user = await Users.findOne({ where: { name } });
+    if (!user) return null;
+    return NcaabTourneyPickemEntries.findOne({ where: { user_id: user.id } });
+}
 
 module.exports = function (app) {
-
-    // Get picks for a user
     app.get("/api/ncaab_tourney_pickem/picks", async (req, res) => {
         try {
-            const { name } = req.query;
-            const user = await TourneyPickemEntries.findOne({ where: { name } });
-            if (!user) return res.status(404).json({ error: "User not found" });
+            const entry = await findEntryByName(req.query.name);
+            if (!entry) return res.status(404).json({ error: "User or pool entry not found" });
 
-            const picks = await TourneyPickemPicks.findAll({
-                where: { user_id: user.id },
+            const picks = await NcaabTourneyPickemPicks.findAll({
+                where: { user_id: entry.id },
                 include: [{
-                    model: TourneyPickemGames,
+                    model: NcaabTourneyGames,
                     attributes: [
                         "id", "game_date", "home_team", "away_team",
                         "home_logo", "away_logo", "favorite", "underdog",
@@ -30,14 +39,13 @@ module.exports = function (app) {
 
     app.get("/api/ncaab_tourney_pickem/mypicks", async (req, res) => {
         try {
-            const { name } = req.query;
-            const user = await TourneyPickemEntries.findOne({ where: { name } });
-            if (!user) return res.status(404).json({ error: "User not found" });
+            const entry = await findEntryByName(req.query.name);
+            if (!entry) return res.status(404).json({ error: "User or pool entry not found" });
 
-            const picks = await TourneyPickemPicks.findAll({
-                where: { user_id: user.id },
+            const picks = await NcaabTourneyPickemPicks.findAll({
+                where: { user_id: entry.id },
                 include: [{
-                    model: TourneyPickemGames,
+                    model: NcaabTourneyGames,
                     attributes: [
                         "id", "home_team", "away_team", "home_logo", "away_logo",
                         "favorite", "underdog", "line", "game_clock", "winner",
@@ -47,38 +55,36 @@ module.exports = function (app) {
                 order: [["game_date", "DESC"]],
             });
 
-            // Flatten so component can access game fields at top level
-            const result = picks.map(p => ({
-                ...p.dataValues,
-                Game: p.TourneyPickemGames?.dataValues,
-                home_logo: p.TourneyPickemGames?.home_logo,
-                away_logo: p.TourneyPickemGames?.away_logo,
-                home_score: p.TourneyPickemGames?.home_score,
-                away_score: p.TourneyPickemGames?.away_score,
-                home_team: p.TourneyPickemGames?.home_team,
-                away_team: p.TourneyPickemGames?.away_team,
-            }));
-
-            res.json(result);
+            res.json(picks.map(pick => ({
+                ...pick.dataValues,
+                Game: pick.NcaabTourneyGames?.dataValues,
+                home_logo: pick.NcaabTourneyGames?.home_logo,
+                away_logo: pick.NcaabTourneyGames?.away_logo,
+                home_score: pick.NcaabTourneyGames?.home_score,
+                away_score: pick.NcaabTourneyGames?.away_score,
+                home_team: pick.NcaabTourneyGames?.home_team,
+                away_team: pick.NcaabTourneyGames?.away_team,
+            })));
         } catch (err) {
             console.error("mypicks error", err);
-            res.status(500).json({ error: "failed" });
+            res.status(500).json({ error: "Failed to load picks" });
         }
     });
 
-    // Bulk upsert picks
     app.post("/api/ncaab_tourney_pickem/picks/bulk", async (req, res) => {
         try {
-            const { name, picks } = req.body;
-            const user = await TourneyPickemEntries.findOne({ where: { name } });
-            if (!user) return res.status(404).json({ error: "User not found" });
+            const { picks } = req.body;
+            if (!Array.isArray(picks)) return res.status(400).json({ error: "Picks must be an array" });
 
-            for (const p of picks) {
-                await TourneyPickemPicks.upsert({
-                    user_id: user.id,
-                    game_id: p.game_id,
-                    pick: p.pick,
-                    game_date: p.game_date,
+            const entry = await NcaabTourneyPickemEntries.findOne({ where: { user_id: req.user.id } });
+            if (!entry) return res.status(403).json({ error: "Join the pool before submitting picks" });
+
+            for (const pick of picks) {
+                await NcaabTourneyPickemPicks.upsert({
+                    user_id: entry.id,
+                    game_id: pick.game_id,
+                    pick: pick.pick,
+                    game_date: pick.game_date,
                 });
             }
             res.json({ success: true, count: picks.length });
@@ -90,47 +96,48 @@ module.exports = function (app) {
 
     app.get("/api/ncaab_tourney_pickem/tiebreaker", async (req, res) => {
         try {
-            const { name } = req.query;
-            const user = await TourneyPickemEntries.findOne({ where: { name } });
-            if (!user) return res.json(null);
-            const record = await TourneyPickemTiebreaker.findOne({ where: { user_id: user.id } });
+            const entry = await findEntryByName(req.query.name);
+            if (!entry) return res.json(null);
+            const record = await NcaabTourneyPickemTiebreaker.findOne({ where: { user_id: entry.id } });
             res.json(record || null);
         } catch (err) {
-            res.status(500).json({ error: "Failed" });
+            console.error(err);
+            res.status(500).json({ error: "Failed to load tiebreaker" });
         }
     });
 
     app.post("/api/ncaab_tourney_pickem/tiebreaker", async (req, res) => {
         try {
-            const champGame = await TourneyPickemGames.findOne({ where: { id: "401856600" } });
+            const champGame = await NcaabTourneyGames.findOne({ where: { id: "401856600" } });
             if (champGame && champGame.status !== "STATUS_SCHEDULED") {
                 return res.status(403).json({ error: "Tiebreaker is locked" });
             }
-            const { name, win_score, loss_score } = req.body;
-            const user = await TourneyPickemEntries.findOne({ where: { name } });
-            if (!user) return res.status(404).json({ error: "User not found" });
-            await TourneyPickemTiebreaker.upsert({ user_id: user.id, win_score, loss_score });
+
+            const { win_score, loss_score } = req.body;
+            const entry = await NcaabTourneyPickemEntries.findOne({ where: { user_id: req.user.id } });
+            if (!entry) return res.status(403).json({ error: "Join the pool before submitting a tiebreaker" });
+
+            await NcaabTourneyPickemTiebreaker.upsert({ user_id: entry.id, win_score, loss_score });
             res.json({ success: true });
         } catch (err) {
-            res.status(500).json({ error: "Failed" });
+            console.error(err);
+            res.status(500).json({ error: "Failed to save tiebreaker" });
         }
     });
 
-    // Get all users' tiebreakers (for group display)
     app.get("/api/ncaab_tourney_pickem/tiebreaker/all", async (req, res) => {
         try {
-            const users = await TourneyPickemEntries.findAll({ attributes: ["id", "name"] });
-            const tiebreakers = await TourneyPickemTiebreaker.findAll();
-            const tbMap = {};
-            for (const t of tiebreakers) tbMap[t.user_id] = t;
-            const result = users.map(u => ({
-                name: u.name,
-                win_score: tbMap[u.id]?.win_score ?? null,
-                loss_score: tbMap[u.id]?.loss_score ?? null,
-            }));
-            res.json(result);
+            const entries = await NcaabTourneyPickemEntries.findAll({ attributes: ["id", "entry_name"] });
+            const tiebreakers = await NcaabTourneyPickemTiebreaker.findAll();
+            const byEntry = Object.fromEntries(tiebreakers.map(record => [record.user_id, record]));
+            res.json(entries.map(entry => ({
+                name: entry.entry_name,
+                win_score: byEntry[entry.id]?.win_score ?? null,
+                loss_score: byEntry[entry.id]?.loss_score ?? null,
+            })));
         } catch (err) {
-            res.status(500).json({ error: "Failed" });
+            console.error(err);
+            res.status(500).json({ error: "Failed to load tiebreakers" });
         }
     });
 };

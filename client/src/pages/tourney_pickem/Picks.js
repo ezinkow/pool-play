@@ -3,6 +3,11 @@ import PoolEmoji from "../../components/PoolEmoji";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import Instructions from "./Instructions";
+import {
+  restoreSharedAccount,
+  signInSharedAccount,
+  signOutSharedAccount,
+} from "../../utils/sharedAccount";
 
 const isLocked = iso => iso && new Date() >= new Date(iso);
 const FINAL_FOUR_IDS = ["401856598", "401856599"];
@@ -59,7 +64,6 @@ export default function Picks() {
   const [authenticated, setAuthenticated] = useState(false);
   const [games, setGames] = useState([]);
   const [picks, setPicks] = useState([]);
-  const [rememberMe, setRememberMe] = useState(false);
   const [tiebreakerWin, setTiebreakerWin] = useState("");
   const [tiebreakerLoss, setTiebreakerLoss] = useState("");
   const [tiebreakerSaved, setTiebreakerSaved] = useState(false);
@@ -83,66 +87,52 @@ export default function Picks() {
 
   useEffect(() => {
     axios.get("/api/ncaa_tourney_games").then(res => setGames(res.data));
-    axios.get("/api/ncaab_tourney_pickem/users").then(res =>
+    axios.get("/api/auth/users").then(res =>
       setUsers(res.data.sort((a, b) => a.name.localeCompare(b.name)))
     );
   }, []);
 
   useEffect(() => {
-    const saved = localStorage.getItem("rememberedUser");
-    if (saved) {
-      const { name } = JSON.parse(saved);
-      setUser(name);
-      axios.post("/api/ncaab_tourney_pickem/users/verify-token", JSON.parse(saved))
-        .then(res => {
-          if (res.data.success) {
-            setAuthenticated(true);
-            setUser(name);
-            axios.get("/api/ncaab_tourney_pickem/picks", { params: { name } }).then(picksRes => {
-              const existingPicks = picksRes.data
-                .filter(p => {
-                  const game = games.find(g => g.id === p.game_id);
-                  return game && !isLocked(game.game_date);
-                })
-                .map(p => ({
-                  game: p.game_id,
-                  pick: p.pick,
-                  game_date: p.game_date,
-                  line: games.find(g => g.id === p.game_id)?.line || null,
-                }));
-              setPicks(existingPicks);
-            });
-            loadTiebreaker(name);
-          } else {
-            localStorage.removeItem("rememberedUser");
-          }
-        })
-        .catch(() => localStorage.removeItem("rememberedUser"));
-    }
+    if (games.length === 0) return;
+    restoreSharedAccount()
+      .then(async account => {
+        if (!account) return;
+        await axios.post("/api/ncaab_tourney_pickem/entries/create", {});
+        setUser(account.name);
+        setAuthenticated(true);
+        await loadUserPicks(account.name);
+        loadTiebreaker(account.name);
+      })
+      .catch(err => {
+        console.error("Failed to restore shared account", err);
+        toast.error("Unable to restore your account.");
+      });
   }, [games]);
+
+  const loadUserPicks = async name => {
+    const picksRes = await axios.get("/api/ncaab_tourney_pickem/picks", { params: { name } });
+    const existingPicks = picksRes.data
+      .filter(p => {
+        const game = games.find(g => g.id === p.game_id);
+        return game && !isLocked(game.game_date);
+      })
+      .map(p => ({
+        game: p.game_id,
+        pick: p.pick,
+        game_date: p.game_date,
+        line: games.find(g => g.id === p.game_id)?.line || null,
+      }));
+    setPicks(existingPicks);
+  };
 
   const verify = async () => {
     try {
-      const res = await axios.post("/api/ncaab_tourney_pickem/users/verify", { name: user, password });
-      if (!res.data.success) return toast.error("Wrong password");
+      const account = await signInSharedAccount(user, password);
+      if (!account.success) return toast.error("Wrong password");
+      await axios.post("/api/ncaab_tourney_pickem/entries/create", {});
       setAuthenticated(true);
       toast.success("Identity verified!");
-      if (rememberMe) {
-        localStorage.setItem("rememberedUser", JSON.stringify({ name: user, token: res.data.token }));
-      }
-      const picksRes = await axios.get("/api/ncaab_tourney_pickem/picks", { params: { name: user } });
-      const existingPicks = picksRes.data
-        .filter(p => {
-          const game = games.find(g => g.id === p.game_id);
-          return game && !isLocked(game.game_date);
-        })
-        .map(p => ({
-          game: p.game_id,
-          pick: p.pick,
-          game_date: p.game_date,
-          line: games.find(g => g.id === p.game_id)?.line || null,
-        }));
-      setPicks(existingPicks);
+      await loadUserPicks(user);
       loadTiebreaker(user);
     } catch {
       toast.error("Verify failed");
@@ -150,11 +140,11 @@ export default function Picks() {
   };
 
   const logout = async () => {
-    const saved = localStorage.getItem("rememberedUser");
-    if (saved) {
-      const { token } = JSON.parse(saved);
-      await axios.post("/api/ncaab_tourney_pickem/users/logout", { token });
-      localStorage.removeItem("rememberedUser");
+    try {
+      await signOutSharedAccount();
+    } catch (err) {
+      console.error("Failed to log out", err);
+      toast.error("Unable to log out.");
     }
     setAuthenticated(false);
     setUser("SELECT YOUR NAME");
@@ -218,7 +208,6 @@ export default function Picks() {
       await axios.post("/api/ncaab_tourney_pickem/picks/bulk", payload);
       toast.success(`Thanks ${user}, ${picks.length} picks submitted!`);
       setPicks([]);
-      sessionStorage.setItem("authedUser", user);
       setTimeout(() => { window.location.hash = "#/pickem/mypicks"; }, 1500);
     } catch (err) {
       console.error(err);
@@ -262,8 +251,7 @@ export default function Picks() {
               placeholder="Password" onKeyDown={e => e.key === "Enter" && verify()}
               style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid #ccc", fontSize: 14, minWidth: 140 }} />
             <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#374151", cursor: "pointer" }}>
-              <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} />
-              Remember me
+              <span>Use your shared Pool Play account</span>
             </label>
             <button onClick={verify}
               style={{ padding: "8px 16px", borderRadius: 6, backgroundColor: "#13447a", color: "white", border: "none", fontWeight: 600, cursor: "pointer" }}>

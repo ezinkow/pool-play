@@ -54,19 +54,17 @@ module.exports = function (app) {
     app.post("/api/nfl_playoffs/rosters", async (req, res) => {
         try {
             const data = Array.isArray(req.body) ? req.body : [req.body];
-            const name = data[0]?.name;
+            if (data.length === 0) return res.status(400).json({ error: "Roster cannot be empty" });
 
-            if (!name) {
-                return res.status(400).json({ error: "Missing name" });
+            if (data.some(row => row.name && row.name !== req.user.name)) {
+                return res.status(403).json({ error: "You can only change your own roster" });
             }
 
-            // 🔥 delete existing roster first
-            await NflRosters.destroy({ where: { name } });
+            await NflRosters.destroy({ where: { name: req.user.name } });
 
-            // insert new roster
             const created = await NflRosters.bulkCreate(
                 data.map(row => ({
-                    name: row.name,
+                    name: req.user.name,
                     player_name: row.player_name,
                     position: row.position,
                     team: row.team,

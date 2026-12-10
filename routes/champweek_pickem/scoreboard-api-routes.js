@@ -1,9 +1,9 @@
-const { ChampWeekPickemGames } = require("../../models");
+const { NcaabChampWeekGames } = require("../../models");
 
 module.exports = function (app) {
   app.get("/api/ncaab_champweek_games/history", async (req, res) => {
     try {
-      const games = await ChampWeekPickemGames.findAll({
+      const games = await NcaabChampWeekGames.findAll({
         order: [["game_date", "DESC"]],
       });
 

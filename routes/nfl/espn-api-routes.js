@@ -3,10 +3,11 @@ const { fetchScoreboard, fetchGameSummary } = require("../../utils/nfl/espn");
 const { normalizePlayer } = require("../../utils/nfl/normalizeStats");
 const { calculateFantasyPoints } = require("../../utils/nfl/scoring");
 const { PlayerStats } = require("../../models");
+const requireAdmin = require("../../middleware/requireAdmin");
 
 const router = express.Router();
 
-router.post("/nfl/ingest", async (req, res) => {
+router.post("/nfl/ingest", requireAdmin, async (req, res) => {
   try {
     const events = await fetchScoreboard();
     let saved = 0;

@@ -1,10 +1,10 @@
-const { TourneyPickemGames } = require("../../models");
+const { NcaabTourneyGames } = require("../../models");
 
 module.exports = function (app) {
 
     app.get("/api/ncaa_tourney_games", async (req, res) => {
         try {
-            const games = await TourneyPickemGames.findAll({
+            const games = await NcaabTourneyGames.findAll({
                 order: [["game_date", "ASC"]]
             });
             res.json(games);
@@ -16,7 +16,7 @@ module.exports = function (app) {
 
     // Find picks_display where set to visible
     app.get('/api/ncaa_tourney_games/finishedAndInProgress', function (req, res) {
-        TourneyPickemGames.findAll({
+        NcaabTourneyGames.findAll({
             where: {
                 status: ['STATUS_FINAL', 'STATUS_IN_PROGRESS', 'STATUS_HALFTIME']
             }

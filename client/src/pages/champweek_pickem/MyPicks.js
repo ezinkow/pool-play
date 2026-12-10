@@ -2,6 +2,11 @@ import React, { useState, useEffect } from "react";
 import PoolEmoji from "../../components/PoolEmoji";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
+import {
+    restoreSharedAccount,
+    signInSharedAccount,
+    signOutSharedAccount,
+} from "../../utils/sharedAccount";
 
 export default function MyPicks() {
     const [users, setUsers] = useState([]);
@@ -11,12 +16,11 @@ export default function MyPicks() {
     const [picks, setPicks] = useState([]);
     const [standings, setStandings] = useState([]);
     const [loading, setLoading] = useState(false);
-    const [rememberMe, setRememberMe] = useState(false);
 
     const fetchPicks = async (name) => {
         setLoading(true);
         try {
-            const res = await axios.get("/api/mypicks", { params: { name } });
+            const res = await axios.get("/api/ncaab_champweek_pickem/mypicks", { params: { name } });
             const sortedData = (res.data || []).sort((b, a) => new Date(a.game_date) - new Date(b.game_date));
             setPicks(sortedData);
         } catch {
@@ -27,51 +31,27 @@ export default function MyPicks() {
     };
 
     useEffect(() => {
-        axios.get("/api/users").then(r => setUsers(r.data.sort((a, b) => a.name.localeCompare(b.name))));
-        axios.get("/api/standings").then(r => setStandings(r.data));
-
-        // Auto-login from picks page
-        const authedUser = sessionStorage.getItem("authedUser");
-        if (authedUser) {
-            sessionStorage.removeItem("authedUser");
-            setUser(authedUser);
-            setAuthenticated(true);
-            fetchPicks(authedUser);
-            return;
-        }
-
-        // Auto-login from remembered token
-        const saved = localStorage.getItem("rememberedUser");
-        if (saved) {
-            const { name, token } = JSON.parse(saved);
-            axios.post("/api/users/verify-token", { name, token })
-                .then(res => {
-                    if (res.data.success) {
-                        setUser(name);
-                        setAuthenticated(true);
-                        fetchPicks(name);
-                    } else {
-                        localStorage.removeItem("rememberedUser");
-                    }
-                })
-                .catch(() => localStorage.removeItem("rememberedUser"));
-        }
+        axios.get("/api/auth/users").then(r => setUsers(r.data.sort((a, b) => a.name.localeCompare(b.name))));
+        axios.get("/api/ncaab_champweek_pickem/standings").then(r => setStandings(r.data));
+        restoreSharedAccount()
+            .then(account => {
+                if (!account) return;
+                setUser(account.name);
+                setAuthenticated(true);
+                fetchPicks(account.name);
+            })
+            .catch(err => {
+                console.error("Failed to restore shared account", err);
+                toast.error("Unable to restore your account.");
+            });
     }, []);
 
     const verify = async () => {
         try {
-            const res = await axios.post("/api/users/verify", { name: user, password });
-            if (!res.data.success) return toast.error("Wrong password");
+            const account = await signInSharedAccount(user, password);
+            if (!account.success) return toast.error("Wrong password");
             setAuthenticated(true);
             toast.success("Identity verified!");
-
-            if (rememberMe) {
-                localStorage.setItem("rememberedUser", JSON.stringify({
-                    name: user,
-                    token: res.data.token
-                }));
-            }
-
             fetchPicks(user);
         } catch {
             toast.error("Verify failed");
@@ -79,11 +59,11 @@ export default function MyPicks() {
     };
 
     const logout = async () => {
-        const saved = localStorage.getItem("rememberedUser");
-        if (saved) {
-            const { token } = JSON.parse(saved);
-            await axios.post("/api/users/logout", { token });
-            localStorage.removeItem("rememberedUser");
+        try {
+            await signOutSharedAccount();
+        } catch (err) {
+            console.error("Failed to log out", err);
+            toast.error("Unable to log out.");
         }
         setAuthenticated(false);
         setUser("SELECT YOUR NAME");
@@ -228,14 +208,6 @@ export default function MyPicks() {
                         onKeyDown={e => e.key === "Enter" && verify()}
                         style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid #ccc", fontSize: 14, minWidth: 140 }}
                     />
-                    <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#374151", cursor: "pointer" }}>
-                        <input
-                            type="checkbox"
-                            checked={rememberMe}
-                            onChange={e => setRememberMe(e.target.checked)}
-                        />
-                        Remember me
-                    </label>
                     <button
                         onClick={verify}
                         style={{ padding: "8px 16px", borderRadius: 6, backgroundColor: "#13447a", color: "white", border: "none", fontWeight: 600, cursor: "pointer" }}

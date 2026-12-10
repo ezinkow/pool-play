@@ -129,8 +129,7 @@ module.exports = function (app) {
     // POST /api/auth/logout — destroy token
     app.post("/api/auth/logout", async (req, res) => {
         try {
-            const { token } = req.body;
-            await Tokens.destroy({ where: { token } });
+            await Tokens.destroy({ where: { token: req.authToken } });
             res.json({ success: true });
         } catch (err) {
             console.error(err);

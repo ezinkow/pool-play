@@ -82,19 +82,27 @@ module.exports = function (app) {
   app.post("/api/nfl_playoffs/startingrosters", async (req, res) => {
     try {
       const entries = req.body;
-      const { name, round } = entries[0];
+      if (!Array.isArray(entries) || entries.length === 0) {
+        return res.status(400).json({ error: "Roster cannot be empty" });
+      }
+      if (entries.some(entry => entry.name && entry.name !== req.user.name)) {
+        return res.status(403).json({ error: "You can only change your own roster" });
+      }
+
+      const { round } = entries[0];
       const r = Number(round);
+      if (!ROUND_DEADLINES[r]) return res.status(400).json({ error: "Invalid round" });
 
       if (new Date() > ROUND_DEADLINES[r]) {
         return res.status(403).json({ error: "Roster locked for this round" });
       }
 
-      const existing = await NflStartingRosters.findOne({ where: { name, round: r } });
+      const existing = await NflStartingRosters.findOne({ where: { name: req.user.name, round: r } });
       if (existing) {
         return res.status(409).json({ error: "Roster already submitted for this round" });
       }
 
-      await NflStartingRosters.bulkCreate(entries);
+      await NflStartingRosters.bulkCreate(entries.map(entry => ({ ...entry, name: req.user.name })));
       res.json({ success: true });
     } catch (err) {
       console.error(err);
@@ -106,18 +114,24 @@ module.exports = function (app) {
   app.put("/api/nfl_playoffs/startingrosters", async (req, res) => {
     try {
       const entries = req.body;
-      const { name, round } = entries[0];
+      if (!Array.isArray(entries) || entries.length === 0) {
+        return res.status(400).json({ error: "Roster cannot be empty" });
+      }
+      if (entries.some(entry => entry.name && entry.name !== req.user.name)) {
+        return res.status(403).json({ error: "You can only change your own roster" });
+      }
+
+      const { round } = entries[0];
       const r = Number(round);
+      if (!ROUND_DEADLINES[r]) return res.status(400).json({ error: "Invalid round" });
 
       if (new Date() > ROUND_DEADLINES[r]) {
         return res.status(403).json({ error: "Roster locked for this round" });
       }
 
-      // Delete old entries for this user/round
-      await NflStartingRosters.destroy({ where: { name, round: r } });
+      await NflStartingRosters.destroy({ where: { name: req.user.name, round: r } });
 
-      // Insert new/updated entries
-      await NflStartingRosters.bulkCreate(entries);
+      await NflStartingRosters.bulkCreate(entries.map(entry => ({ ...entry, name: req.user.name })));
 
       res.json({ success: true });
     } catch (err) {
