@@ -6,6 +6,8 @@ import useTeamColors from '../../hooks/useNCAATeamColors';
 import PoolGatekeeper from "../../components/PoolGatekeeper";
 import PoolEmoji from "../../components/PoolEmoji";
 import initializeBowlConfidencePicks from "../../utils/initializeBowlConfidencePicks";
+import compareBowlGamesBySpread from "../../utils/compareBowlGamesBySpread";
+import compareBowlGamesByConfidence from "../../utils/compareBowlGamesByConfidence";
 
 import {
     DndContext,
@@ -304,9 +306,10 @@ export default function CfbBowlConfidencePicks() {
     const { user, loading: authLoading } = useAuth();
     const [games, setGames] = useState([]);
     const [picks, setPicks] = useState({});
+    const [stalePickIds, setStalePickIds] = useState([]);
     const [poolTitle, setPoolTitle] = useState("Bowl Confidence Pick'em");
     const [loading, setLoading] = useState(true);
-    const [sortBy, setSortBy] = useState("confidence_desc");
+    const [sortBy, setSortBy] = useState("confidence_asc");
     const [autoStrategy, setAutoStrategy] = useState("kickoff_desc");
 
     const token = localStorage.getItem("token");
@@ -339,9 +342,13 @@ export default function CfbBowlConfidencePicks() {
                 const existingPicks = res.data.userPicks || {};
 
                 const initializedPicks = initializeBowlConfidencePicks(fetchedGames, existingPicks);
+                const invalidPickIds = fetchedGames
+                    .filter(game => existingPicks[game.id]?.picked_team && !initializedPicks[game.id]?.picked_team)
+                    .map(game => String(game.id));
 
                 setGames(fetchedGames);
                 setPicks(initializedPicks);
+                setStalePickIds(invalidPickIds);
             })
             .catch(err => {
                 console.error("Failed to load bowl games", err);
@@ -373,6 +380,7 @@ export default function CfbBowlConfidencePicks() {
                 }
             };
         });
+        setStalePickIds(prev => prev.filter(id => id !== String(gameId)));
     };
 
     const handleDragEnd = (event) => {
@@ -400,6 +408,7 @@ export default function CfbBowlConfidencePicks() {
             return copy;
         });
 
+        setSortBy("confidence_desc");
         toast.success("Rankings updated! Don't forget to save.");
     };
 
@@ -426,6 +435,7 @@ export default function CfbBowlConfidencePicks() {
                 [gameId]: { ...prev[gameId], confidence_points: targetPts },
                 [targetGameId]: { ...prev[targetGameId], confidence_points: currentPts }
             }));
+            setSortBy("confidence_desc");
         }
     };
 
@@ -444,9 +454,13 @@ export default function CfbBowlConfidencePicks() {
         } else if (autoStrategy === "kickoff_asc") {
             sortedList.sort((a, b) => new Date(a.game_date || 0) - new Date(b.game_date || 0));
         } else if (autoStrategy === "spread_desc") {
-            sortedList.sort((a, b) => Math.abs(Number(b.spread) || 0) - Math.abs(Number(a.spread) || 0));
+            sortedList.sort((a, b) => compareBowlGamesBySpread(a, b, "desc"));
+        } else if (autoStrategy === "spread_asc") {
+            sortedList.sort(compareBowlGamesBySpread);
         } else if (autoStrategy === "bowl_asc") {
             sortedList.sort((a, b) => (a.bowl_game || "").localeCompare(b.bowl_game || ""));
+        } else if (autoStrategy === "bowl_desc") {
+            sortedList.sort((a, b) => (b.bowl_game || "").localeCompare(a.bowl_game || ""));
         } else if (autoStrategy === "random") {
             sortedList.sort(() => Math.random() - 0.5);
         }
@@ -474,19 +488,21 @@ export default function CfbBowlConfidencePicks() {
         const dateB = b.game_date ? new Date(b.game_date).getTime() : 0;
 
         if (sortBy === "confidence_desc") {
-            const ptsA = Number(picks[a.id]?.confidence_points) || 0;
-            const ptsB = Number(picks[b.id]?.confidence_points) || 0;
-            return ptsB - ptsA;
+            return compareBowlGamesByConfidence(a, b, picks, "desc");
         } else if (sortBy === "confidence_asc") {
-            const ptsA = Number(picks[a.id]?.confidence_points) || 0;
-            const ptsB = Number(picks[b.id]?.confidence_points) || 0;
-            return ptsA - ptsB;
-        } else if (sortBy === "kickoff") {
+            return compareBowlGamesByConfidence(a, b, picks);
+        } else if (sortBy === "kickoff_asc") {
             return dateA - dateB;
+        } else if (sortBy === "kickoff_desc") {
+            return dateB - dateA;
         } else if (sortBy === "spread_desc") {
-            return Math.abs(Number(b.spread) || 0) - Math.abs(Number(a.spread) || 0);
+            return compareBowlGamesBySpread(a, b, "desc");
+        } else if (sortBy === "spread_asc") {
+            return compareBowlGamesBySpread(a, b);
         } else if (sortBy === "bowl_asc") {
             return (a.bowl_game || "").localeCompare(b.bowl_game || "");
+        } else if (sortBy === "bowl_desc") {
+            return (b.bowl_game || "").localeCompare(a.bowl_game || "");
         }
         return 0;
     });
@@ -539,6 +555,7 @@ export default function CfbBowlConfidencePicks() {
 
             return updatedPicks;
         });
+        setSortBy("confidence_desc");
         toast.success("Confidence points updated. Don't forget to save.");
     };
 
@@ -546,6 +563,24 @@ export default function CfbBowlConfidencePicks() {
         if (remainingPicksCount > 0) {
             const proceed = window.confirm(`⚠️ You still have ${remainingPicksCount} unpicked game(s). Do you want to submit your current picks anyway?`);
             if (!proceed) return;
+        }
+
+        const invalidGames = games.filter(game => {
+            const pickedTeam = picks[game.id]?.picked_team;
+            return pickedTeam && pickedTeam !== game.home_team && pickedTeam !== game.away_team;
+        });
+        if (invalidGames.length > 0) {
+            const invalidIds = invalidGames.map(game => String(game.id));
+            setPicks(prev => {
+                const updated = { ...prev };
+                invalidIds.forEach(gameId => {
+                    updated[gameId] = { ...updated[gameId], picked_team: null };
+                });
+                return updated;
+            });
+            setStalePickIds(prev => Array.from(new Set([...prev, ...invalidIds])));
+            toast.error("Some saved picks no longer match their matchups. They were cleared; select a current team and submit again.");
+            return;
         }
 
         const formattedPicks = games.map(game => ({
@@ -560,10 +595,47 @@ export default function CfbBowlConfidencePicks() {
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
+            setStalePickIds([]);
             toast.success("Bowl confidence rankings saved successfully!");
             setTimeout(() => { window.location.hash = "#/bowlpickem/mypicks"; }, 1500);
         } catch (err) {
             console.error("Save Bowl Picks Error:", err);
+            if (err.response?.data?.reason === "team_mismatch" && err.response.data.game_id !== undefined) {
+                try {
+                    const refreshResponse = await axios.get("/api/cfb_bowl_pickem", {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+                    const refreshedGames = refreshResponse.data.games || refreshResponse.data || [];
+                    const combinedPicks = {
+                        ...(refreshResponse.data.userPicks || {}),
+                        ...picks
+                    };
+                    const refreshedPicks = initializeBowlConfidencePicks(refreshedGames, combinedPicks);
+                    const invalidGameId = String(err.response.data.game_id);
+                    if (refreshedPicks[invalidGameId]) {
+                        refreshedPicks[invalidGameId] = {
+                            ...refreshedPicks[invalidGameId],
+                            picked_team: null
+                        };
+                    }
+
+                    const invalidPickIds = refreshedGames
+                        .filter(game => combinedPicks[game.id]?.picked_team && !refreshedPicks[game.id]?.picked_team)
+                        .map(game => String(game.id));
+                    setGames(refreshedGames);
+                    setPicks(refreshedPicks);
+                    setStalePickIds(prev => Array.from(new Set([
+                        ...prev,
+                        ...invalidPickIds,
+                        invalidGameId
+                    ])));
+                    toast.error("The matchup changed since this page loaded. We refreshed it and cleared outdated picks; select current teams and submit again.");
+                } catch (refreshError) {
+                    console.error("Failed to refresh changed bowl matchup:", refreshError);
+                    toast.error("The matchup changed, but it could not be refreshed. Reload the page before submitting again.");
+                }
+                return;
+            }
             toast.error(err.response?.data?.error || "Failed to submit bowl picks");
         }
     };
@@ -599,6 +671,12 @@ export default function CfbBowlConfidencePicks() {
                             Use the rank dropdown, drag the ⠿ handle, or use ▲▼ to set confidence points. Click teams to select. Partial saves are allowed!<br />
                             <strong>Note: Changes do not save automatically; click Save Rankings to submit.</strong>
                         </p>
+
+                        {stalePickIds.length > 0 && (
+                            <div role="alert" style={{ background: "#fff7ed", color: "#9a3412", border: "1px solid #fdba74", borderRadius: 6, padding: "6px 8px", marginBottom: 8, fontSize: "11px", fontWeight: 700 }}>
+                                {stalePickIds.length} saved pick(s) no longer match the current bowl teams. Please reselect those matchup(s).
+                            </div>
+                        )}
 
                         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, flexWrap: "nowrap", overflowX: "auto", paddingBottom: 2 }}>
                             <div style={{ background: remainingPicksCount > 0 ? "#fef3c2" : "#f8fafc", color: remainingPicksCount > 0 ? "#b45309" : "#475569", padding: "4px 10px", borderRadius: 6, fontWeight: 700, fontSize: "11px", border: "1px solid #cbd5e1", whiteSpace: "nowrap" }}>
@@ -657,9 +735,12 @@ export default function CfbBowlConfidencePicks() {
                         >
                             <option value="confidence_desc">Highest Confidence First</option>
                             <option value="confidence_asc">Lowest Confidence First</option>
-                            <option value="kickoff">Kickoff Time</option>
+                            <option value="kickoff_asc">Kickoff: Earliest First</option>
+                            <option value="kickoff_desc">Kickoff: Latest First</option>
                             <option value="spread_desc">Spread: Highest First</option>
+                            <option value="spread_asc">Spread: Lowest First</option>
                             <option value="bowl_asc">Bowl Name (A-Z)</option>
+                            <option value="bowl_desc">Bowl Name (Z-A)</option>
                         </select>
                     </div>
 
@@ -674,7 +755,9 @@ export default function CfbBowlConfidencePicks() {
                             <option value="kickoff_desc">Kickoff: Latest First</option>
                             <option value="kickoff_asc">Kickoff: Earliest First</option>
                             <option value="spread_desc">Spread: Highest First</option>
+                            <option value="spread_asc">Spread: Lowest First</option>
                             <option value="bowl_asc">Bowl Name (A-Z)</option>
+                            <option value="bowl_desc">Bowl Name (Z-A)</option>
                             <option value="random">Random Shuffle</option>
                         </select>
                         <button

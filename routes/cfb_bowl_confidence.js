@@ -264,12 +264,15 @@ module.exports = function (app) {
                 const pickedTeam = p.picked_team === null || p.picked_team === undefined || p.picked_team === ""
                     ? null
                     : p.picked_team;
-                if (pickedTeam !== null && pickedTeam !== game.home_team && pickedTeam !== game.away_team) {
-                    await t.rollback();
-                    return res.status(400).json({ error: "Picked team must be one of the teams in that game." });
-                }
-
                 const isLocked = game && game.game_date && new Date() >= new Date(game.game_date);
+                if (!isLocked && pickedTeam !== null && pickedTeam !== game.home_team && pickedTeam !== game.away_team) {
+                    await t.rollback();
+                    return res.status(400).json({
+                        error: `The matchup for ${game.bowl_game || "this bowl game"} changed. Refresh and select a current team.`,
+                        reason: "team_mismatch",
+                        game_id: game.id
+                    });
+                }
 
                 if (!isLocked) {
                     const pts = Number(p.confidence_points);

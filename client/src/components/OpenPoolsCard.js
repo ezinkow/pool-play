@@ -49,6 +49,9 @@ export default function OpenPoolsCard({ isDarkMode = true }) {
             });
     }, []);
 
+    const displayedPools = pools.slice(0, 3);
+    const additionalPoolCount = pools.length - displayedPools.length;
+
     return (
         <section className={`open-pools-card${isDarkMode ? " open-pools-card--dark" : " open-pools-card--light"}`}>
             <button
@@ -74,7 +77,7 @@ export default function OpenPoolsCard({ isDarkMode = true }) {
                     </div>
                 ) : (
                     <div className="open-pools-card-list">
-                        {pools.map(pool => {
+                        {displayedPools.map(pool => {
                             const poolRoute = pool.url_path ? `#${pool.url_path}` : `#/${pool.game_key}`;
                             const poolLabel = pool.title || pool.game_label || pool.game_key;
                             const isWeekly = pool.weekly === true || pool.weekly === 1 || pool.weekly === "true";
@@ -130,7 +133,7 @@ export default function OpenPoolsCard({ isDarkMode = true }) {
                             href="#/"
                             className="open-pools-card-all"
                         >
-                            <span>🏆 View All Pools</span>
+                            <span>🏆 View All Pools{additionalPoolCount > 0 ? ` (+${additionalPoolCount} more)` : ""}</span>
                             <span className="open-pools-card-all-action">View →</span>
                         </a>
                     </div>
