@@ -247,7 +247,7 @@ export default function AdminDashboard() {
     const [remindersLoading, setRemindersLoading] = useState(false);
 
     // Broadcast form state for helper quick-fill buttons
-    const [broadcastForm, setBroadcastForm] = useState({ pool_key: "", subject: "", message: "", send_at: "" });
+    const [broadcastForm, setBroadcastForm] = useState({ pool_key: "", exclude_pool_key: "", subject: "", message: "", send_at: "" });
 
     // Helper function to set Central Time shortcuts cleanly
     const setTimePreset = (hour, minute = 0) => {
@@ -684,19 +684,23 @@ export default function AdminDashboard() {
 
                         <form onSubmit={async (e) => {
                             e.preventDefault();
-                            const { pool_key, subject, message, send_at } = broadcastForm;
+                            const { pool_key, exclude_pool_key, subject, message, send_at } = broadcastForm;
 
                             try {
                                 const endpoint = send_at ? "/api/admin/reminders/schedule-broadcast" : "/api/admin/reminders/broadcast";
-                                const payload = send_at
-                                    ? { pool_key, subject, message, send_at }
-                                    : { pool_key, subject, message };
+                                const payload = {
+                                    pool_key,
+                                    subject,
+                                    message,
+                                    ...(pool_key === "all_users" && exclude_pool_key ? { exclude_pool_key } : {}),
+                                    ...(send_at ? { send_at } : {}),
+                                };
 
                                 const res = await axios.post(endpoint, payload, {
                                     headers: { Authorization: `Bearer ${token}` }
                                 });
                                 toast.success(res.data.message);
-                                setBroadcastForm({ pool_key: "", subject: "", message: "", send_at: "" });
+                                setBroadcastForm({ pool_key: "", exclude_pool_key: "", subject: "", message: "", send_at: "" });
 
                                 // Refresh reminders list if a scheduled reminder was added
                                 if (send_at) {
@@ -714,7 +718,11 @@ export default function AdminDashboard() {
                                     name="pool_key"
                                     required
                                     value={broadcastForm.pool_key}
-                                    onChange={e => setBroadcastForm({ ...broadcastForm, pool_key: e.target.value })}
+                                    onChange={e => setBroadcastForm(prev => ({
+                                        ...prev,
+                                        pool_key: e.target.value,
+                                        exclude_pool_key: e.target.value === "all_users" ? prev.exclude_pool_key : ""
+                                    }))}
                                     style={{ width: "100%", padding: "8px", borderRadius: 4, border: "1px solid #cbd5e1" }}
                                 >
                                     <option value="">-- Choose Pool --</option>
@@ -743,6 +751,27 @@ export default function AdminDashboard() {
                                         })}
                                 </select>
                             </div>
+
+                            {broadcastForm.pool_key === "all_users" && (
+                                <div>
+                                    <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: 4, color: "#475569" }}>Exclude Members of Pool</label>
+                                    <select
+                                        name="exclude_pool_key"
+                                        value={broadcastForm.exclude_pool_key}
+                                        onChange={e => setBroadcastForm(prev => ({ ...prev, exclude_pool_key: e.target.value }))}
+                                        style={{ width: "100%", padding: "8px", borderRadius: 4, border: "1px solid #cbd5e1" }}
+                                    >
+                                        <option value="">No exclusion</option>
+                                        {[...allPoolSettings]
+                                            .sort((a, b) => (a.game_label || a.game_key).localeCompare(b.game_label || b.game_key))
+                                            .map(pool => (
+                                                <option key={pool.game_key} value={pool.game_key}>
+                                                    {pool.game_label || pool.game_key}
+                                                </option>
+                                            ))}
+                                    </select>
+                                </div>
+                            )}
 
                             <div>
                                 <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: 4, color: "#475569" }}>Subject Line</label>

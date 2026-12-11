@@ -1,6 +1,54 @@
-const { Reminder, sequelize } = require("../models");
+const db = require("../models");
+const { PoolSettings, Reminder, sequelize } = db;
 const requireAdmin = require("../middleware/requireAdmin");
 const { sendEmail } = require("../utils/mailer");
+const { resolveEntriesModel } = require("../jobs/automaticGameReminders");
+
+async function getPoolEntriesTable(poolKey) {
+    const setting = await PoolSettings.findByPk(poolKey);
+    if (!setting) return null;
+
+    const entriesModel = resolveEntriesModel(db, setting);
+    if (!entriesModel) return null;
+
+    return sequelize.getQueryInterface().queryGenerator.quoteTable(entriesModel.getTableName());
+}
+
+async function getBroadcastRecipients(poolKey, excludePoolKey, includeUserId) {
+    let targetEntriesTable = null;
+    if (poolKey !== "all_users") {
+        targetEntriesTable = await getPoolEntriesTable(poolKey);
+        if (!targetEntriesTable) return null;
+    }
+
+    let excludedEntriesTable = null;
+    if (excludePoolKey) {
+        excludedEntriesTable = await getPoolEntriesTable(excludePoolKey);
+        if (!excludedEntriesTable) return null;
+    }
+
+    const userIdSelection = includeUserId ? "u.id AS user_id, " : "";
+    const targetJoin = targetEntriesTable
+        ? `JOIN ${targetEntriesTable} target_entries ON target_entries.user_id = u.id`
+        : "";
+    const distinct = targetEntriesTable ? "DISTINCT " : "";
+    const exclusion = excludedEntriesTable
+        ? `AND NOT EXISTS (
+                SELECT 1 FROM ${excludedEntriesTable} excluded_entries
+                WHERE excluded_entries.user_id = u.id
+            )`
+        : "";
+
+    const [results] = await sequelize.query(`
+        SELECT ${distinct}${userIdSelection}u.email, u.name
+        FROM users u
+        ${targetJoin}
+        WHERE u.email IS NOT NULL AND u.email != ''
+        ${exclusion}
+    `);
+
+    return results;
+}
 
 module.exports = function (app) {
     // GET all reminders (Admin view)
@@ -46,32 +94,24 @@ module.exports = function (app) {
                 return res.status(403).json({ error: "Access denied" });
             }
 
-            const { pool_key, subject, message } = req.body;
+            const { pool_key, exclude_pool_key, subject, message } = req.body;
+            const hasExcludePool = exclude_pool_key !== undefined && exclude_pool_key !== null && exclude_pool_key !== "";
 
-            if (!pool_key || !subject || !message) {
+            if (typeof pool_key !== "string" || !pool_key || !subject || !message) {
                 return res.status(400).json({ error: "pool_key, subject, and message are required" });
             }
+            if (hasExcludePool && (pool_key !== "all_users" || typeof exclude_pool_key !== "string")) {
+                return res.status(400).json({ error: "A valid exclusion pool can only be used with all_users broadcasts" });
+            }
 
-            let results = [];
-
-            if (pool_key === "all_users") {
-                // Global Broadcast: Fetch all users with valid emails
-                [results] = await sequelize.query(`
-                    SELECT email, name FROM users WHERE email IS NOT NULL AND email != ''
-                `);
-            } else {
-                // Pool-specific Broadcast: Construct table name safely
-                const tableName = `${pool_key}_entries`;
-                [results] = await sequelize.query(`
-                    SELECT DISTINCT u.email, u.name 
-                    FROM users u 
-                    JOIN ${tableName} e ON e.user_id = u.id
-                    WHERE u.email IS NOT NULL AND u.email != ''
-                `);
+            const results = await getBroadcastRecipients(pool_key, hasExcludePool ? exclude_pool_key : "", false);
+            if (!results) {
+                return res.status(400).json({ error: "Invalid pool selection" });
             }
 
             if (!results || results.length === 0) {
-                return res.status(404).json({ error: `No participants found for target: ${pool_key}` });
+                const target = hasExcludePool ? `${pool_key} excluding ${exclude_pool_key}` : pool_key;
+                return res.status(404).json({ error: `No participants found for target: ${target}` });
             }
 
             let sentCount = 0;
@@ -100,30 +140,24 @@ module.exports = function (app) {
                 return res.status(403).json({ error: "Access denied" });
             }
 
-            const { pool_key, subject, message, send_at } = req.body;
+            const { pool_key, exclude_pool_key, subject, message, send_at } = req.body;
+            const hasExcludePool = exclude_pool_key !== undefined && exclude_pool_key !== null && exclude_pool_key !== "";
 
-            if (!pool_key || !subject || !message || !send_at) {
+            if (typeof pool_key !== "string" || !pool_key || !subject || !message || !send_at) {
                 return res.status(400).json({ error: "pool_key, subject, message, and send_at are required" });
             }
+            if (hasExcludePool && (pool_key !== "all_users" || typeof exclude_pool_key !== "string")) {
+                return res.status(400).json({ error: "A valid exclusion pool can only be used with all_users broadcasts" });
+            }
 
-            let results = [];
-
-            if (pool_key === "all_users") {
-                [results] = await sequelize.query(`
-                    SELECT id as user_id, email, name FROM users WHERE email IS NOT NULL AND email != ''
-                `);
-            } else {
-                const tableName = `${pool_key}_entries`;
-                [results] = await sequelize.query(`
-                    SELECT DISTINCT u.id as user_id, u.email, u.name 
-                    FROM users u 
-                    JOIN ${tableName} e ON e.user_id = u.id
-                    WHERE u.email IS NOT NULL AND u.email != ''
-                `);
+            const results = await getBroadcastRecipients(pool_key, hasExcludePool ? exclude_pool_key : "", true);
+            if (!results) {
+                return res.status(400).json({ error: "Invalid pool selection" });
             }
 
             if (!results || results.length === 0) {
-                return res.status(404).json({ error: `No participants found for target: ${pool_key}` });
+                const target = hasExcludePool ? `${pool_key} excluding ${exclude_pool_key}` : pool_key;
+                return res.status(404).json({ error: `No participants found for target: ${target}` });
             }
 
             let scheduledCount = 0;

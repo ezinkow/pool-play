@@ -41,6 +41,7 @@ export default function Navbar({ isDarkMode, toggleTheme }) {
     const [dropdownOpen, setDropdownOpen] = useState(false);
 
     const isHome = location.pathname === "/";
+    const isAdmin = user?.is_admin === true || user?.is_admin === 1;
 
     const handleLogout = () => {
         logout();
@@ -93,8 +94,6 @@ export default function Navbar({ isDarkMode, toggleTheme }) {
     const activeLinks = useMemo(() => {
         if (!currentGame || !currentGame.url_path) return [];
         const pfx = currentGame.url_path;
-        const isAdmin = user?.is_admin === true;
-
         const signupLocked = currentGame.lock_date
             ? new Date() >= new Date(currentGame.lock_date)
             : false;
@@ -127,7 +126,7 @@ export default function Navbar({ isDarkMode, toggleTheme }) {
             }));
 
         return templateLinks.filter(({ to }) => isAdmin || !signupLocked || !to.endsWith("/signup"));
-    }, [currentGame, user]);
+    }, [currentGame, isAdmin]);
 
     const brandLabel = currentGame ? `| ${currentGame.game_label.toUpperCase()}` : "🏆 POOL PLAY 🏊";
     const navBg = currentGame ? currentGame.navBg : "#13447a";
@@ -263,6 +262,7 @@ export default function Navbar({ isDarkMode, toggleTheme }) {
                                     </div>
                                     <button className="navbar-control" onClick={() => navigate("/contact")} style={{ border: "1px solid rgba(255,255,255,0.4)", backgroundColor: "rgba(255,255,255,0.1)", color: "white" }}>📩 Contact Us</button>
                                     <button className="navbar-control" onClick={() => navigate("/myaccount")} style={{ border: `1px solid ${GOLD}`, backgroundColor: "transparent", color: GOLD }}>👤 My Pools</button>
+                                    {isAdmin && <button className="navbar-control" onClick={() => navigate("/admin")} title="Admin Dashboard" style={{ border: "1px solid rgba(255,255,255,0.4)", backgroundColor: "rgba(255,255,255,0.1)", color: "white" }}>🛠 Admin</button>}
                                     <span style={{ color: GOLD, fontSize: 12, fontWeight: 700 }}>{user.name}</span>
                                     <button className="navbar-control" onClick={handleLogout} style={{ border: "1px solid rgba(255,255,255,0.3)", background: "transparent", color: "white" }}>Log out</button>
                                     <button className="navbar-control" onClick={() => setChatOpen(true)} style={{ background: "rgba(255, 255, 255, 0.15)", color: "white", border: "1px solid rgba(255, 255, 255, 0.25)" }}>💬 Open Chat</button>
@@ -451,6 +451,7 @@ export default function Navbar({ isDarkMode, toggleTheme }) {
                                 <>
                                     <div style={{ fontSize: "11px", color: "#9ca3af", marginBottom: "8px" }}>Logged in: <strong style={{ color: GOLD }}>{user.name}</strong></div>
                                     <button className="navbar-menu-control" onClick={() => { setMenuOpen(false); navigate("/myaccount"); }} style={{ width: "100%", border: `1px solid ${GOLD}`, background: "transparent", color: GOLD, marginBottom: "6px" }}>👤 My Account Dashboard</button>
+                                    {isAdmin && <button className="navbar-menu-control" onClick={() => { setMenuOpen(false); navigate("/admin"); }} style={{ width: "100%", border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.08)", color: "#f3f4f6", marginBottom: "6px" }}>🛠 Admin Dashboard</button>}
                                     <button className="navbar-menu-control" onClick={handleLogout} style={{ width: "100%", border: "1px solid rgba(239, 68, 68, 0.3)", background: "rgba(239, 68, 68, 0.1)", color: "#f87171" }}>Log Out</button>
                                 </>
                             ) : (
