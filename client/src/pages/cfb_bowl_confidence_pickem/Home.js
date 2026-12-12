@@ -158,7 +158,7 @@ export default function CfbBowlConfidenceHome() {
           user={user}
           accentColor={poolMetadata?.accent_color || BROWN}
           poolEmoji={poolMetadata?.emoji}
-          joinDescription="Pick every college bowl game winner and rank them by confidence from highest points to lowest."
+          joinDescription="Pick every college bowl game winner straight up and rank them by confidence from highest points to lowest."
           joinButtonText="Join Bowl Confidence Pool"
           registeredMessage="✓ You are officially registered for the Bowls!"
           closedMessage="The bowl season has already started or locked. New entries are no longer accepted."
