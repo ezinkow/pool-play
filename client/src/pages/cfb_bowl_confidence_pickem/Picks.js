@@ -644,11 +644,11 @@ export default function CfbBowlConfidencePicks() {
 
     return (
         <PoolGatekeeper user={user} gameKey="cfb_bowl_pickem" >
-            <div style={{ maxWidth: 850, margin: "0 auto", padding: "12px 8px", paddingBottom: 100, paddingTop: 16 }}>
+            <div className="cfb-bowl-picks-page" style={{ maxWidth: 850, margin: "0 auto", padding: "12px 8px", paddingBottom: 100, paddingTop: 16 }}>
                 <Toaster />
 
                 {/* Sticky Header Summary Bar */}
-                <div style={{
+                <div className="cfb-bowl-sticky-summary" style={{
                     position: "sticky",
                     top: "48px",
                     zIndex: 99,
@@ -681,7 +681,7 @@ export default function CfbBowlConfidencePicks() {
                             </div>
                         )}
 
-                        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, flexWrap: "nowrap", overflowX: "auto", paddingBottom: 2 }}>
+                        <div className="cfb-bowl-summary-actions" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, flexWrap: "nowrap", overflowX: "auto", paddingBottom: 2 }}>
                             <div style={{ background: remainingPicksCount > 0 ? "#fef3c2" : "#f8fafc", color: remainingPicksCount > 0 ? "#b45309" : "#475569", padding: "4px 10px", borderRadius: 6, fontWeight: 700, fontSize: "11px", border: "1px solid #cbd5e1", whiteSpace: "nowrap" }}>
                                 Picked: {totalSelectedCount}/{totalGames} {remainingPicksCount > 0 ? `(${remainingPicksCount} left)` : "✓ Complete"}
                             </div>
@@ -776,7 +776,7 @@ export default function CfbBowlConfidencePicks() {
                 {/* Single Vertical List DndContext */}
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                     <SortableContext items={sortedGames.map(g => g.id)} strategy={verticalListSortingStrategy}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                        <div className="cfb-bowl-picks-list" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                             {sortedGames.map(game => (
                                 <SortableGameRow
                                     key={game.id}

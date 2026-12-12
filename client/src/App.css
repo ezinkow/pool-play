@@ -3938,54 +3938,6 @@ button {
   border-color: #60758f !important;
 }
 
-@media (max-width: 640px) {
-  .cfb-bowl-pick-row {
-    height: auto !important;
-    min-height: 84px;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px !important;
-    padding: 6px !important;
-  }
-
-  .cfb-bowl-game-info {
-    width: calc(100% - 88px) !important;
-    flex: 1 1 calc(100% - 88px) !important;
-    min-width: 0;
-  }
-
-  .cfb-bowl-team-option {
-    flex: 1 1 calc(50% - 2px) !important;
-    min-width: 0;
-    height: auto !important;
-    min-height: 42px;
-    justify-content: flex-start !important;
-    gap: 4px !important;
-    padding: 4px !important;
-  }
-
-  .cfb-bowl-team-option > .cfb-bowl-team-logo-frame {
-    width: 18px !important;
-    height: 18px !important;
-    flex: 0 0 18px !important;
-  }
-
-  .cfb-bowl-team-logo {
-    width: 12px !important;
-    height: 12px !important;
-  }
-
-  .cfb-bowl-team-name {
-    min-width: 0;
-    white-space: normal !important;
-    overflow: visible !important;
-    overflow-wrap: anywhere;
-    text-overflow: clip !important;
-    text-align: left;
-    line-height: 1.15;
-  }
-}
-
 .cfb-bowl-team-fill {
   position: absolute;
   inset: 0;
@@ -4022,4 +3974,132 @@ button {
 .pool-emoji-flipped {
   display: inline-block;
   transform: scaleX(-1);
+}
+
+.cfb-bowl-picks-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.cfb-bowl-confidence-badge {
+  height: 44px !important;
+  min-height: 44px;
+}
+
+.cfb-bowl-confidence-badge button {
+  width: 24px !important;
+  height: 44px !important;
+  min-height: 44px;
+}
+
+.cfb-bowl-picks-list {
+  container-type: inline-size;
+}
+
+@media (min-width: 993px) {
+  .cfb-bowl-sticky-summary {
+    top: calc(var(--navbar-height) + var(--subnav-height)) !important;
+  }
+}
+
+@media (max-width: 992px) {
+  .cfb-bowl-sticky-summary {
+    top: var(--navbar-height) !important;
+  }
+
+  .home-layout-grid:has(.cfb-bowl-picks-page) {
+    display: block;
+  }
+
+  .home-layout-grid:has(.cfb-bowl-picks-page) > .home-sidebar-col,
+  .home-layout-grid:has(.cfb-bowl-picks-page) > .home-right-col {
+    display: none !important;
+  }
+
+  .home-layout-grid:has(.cfb-bowl-picks-page) > .home-main-col {
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto;
+  }
+}
+
+@media (min-width: 993px) and (max-width: 1279px) {
+  .home-layout-grid:has(.cfb-bowl-picks-page) {
+    display: grid;
+    grid-template-columns: minmax(0, 850px);
+    justify-content: center;
+  }
+
+  .home-layout-grid:has(.cfb-bowl-picks-page) > .home-sidebar-col,
+  .home-layout-grid:has(.cfb-bowl-picks-page) > .home-right-col {
+    display: none !important;
+  }
+}
+
+@container (max-width: 680px) {
+  .cfb-bowl-pick-row {
+    height: auto !important;
+    min-height: 92px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px !important;
+    padding: 6px !important;
+    overflow: visible !important;
+  }
+
+  .cfb-bowl-game-info {
+    width: calc(100% - 88px) !important;
+    flex: 1 1 calc(100% - 88px) !important;
+    min-width: 0;
+  }
+
+  .cfb-bowl-team-option {
+    flex: 1 1 calc(50% - 2px) !important;
+    min-width: 0;
+    height: auto !important;
+    min-height: 44px;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    padding: 4px !important;
+  }
+
+  .cfb-bowl-team-option > .cfb-bowl-team-logo-frame {
+    width: 18px !important;
+    height: 18px !important;
+    flex: 0 0 18px !important;
+  }
+
+  .cfb-bowl-team-logo {
+    width: 12px !important;
+    height: 12px !important;
+  }
+
+  .cfb-bowl-team-name {
+    min-width: 0;
+    white-space: normal !important;
+    overflow: visible !important;
+    overflow-wrap: anywhere;
+    text-overflow: clip !important;
+    text-align: left;
+    line-height: 1.15;
+  }
+}
+
+@media (max-width: 480px) {
+  .cfb-bowl-summary-actions {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+
+  .cfb-bowl-sticky-summary h2 {
+    font-size: 17px !important;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 992px) and (orientation: landscape) and (max-height: 500px) {
+  .cfb-bowl-sticky-summary {
+    position: static !important;
+    max-height: none;
+  }
 }
