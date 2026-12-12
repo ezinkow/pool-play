@@ -276,7 +276,7 @@ export default function CfbBowlConfidenceMatrix() {
                     <p style={{ color: "#64748b", marginTop: 4, fontSize: "12px" }}>Showing live & completed games (newest first).</p>
                 </div>
 
-                <div className="matrix-container" style={{
+                <div className="matrix-container pickem-matrix-container" style={{
                     background: "white",
                     borderRadius: 8,
                     boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
@@ -325,16 +325,17 @@ export default function CfbBowlConfidenceMatrix() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {sortedPlayers.map((player) => {
+                                {sortedPlayers.map((player, idx) => {
                                     const rank = player.rank;
                                     const isCurrentUser = Number(player.user_id) === Number(user.id);
 
                                     return (
-                                        <tr key={player.user_id} style={{
+                                        <tr key={player.user_id} className={`pickem-matrix-row${isCurrentUser ? " is-current-user" : ""}`} style={{
                                             borderBottom: "1px solid #f1f5f9",
                                             backgroundColor: isCurrentUser ? "#eff6ff" : (idx % 2 === 0 ? "#fafafa" : "white")
                                         }}>
                                             <td
+                                                className="pickem-matrix-player-cell"
                                                 style={{
                                                     position: "sticky",
                                                     left: 0,
@@ -349,7 +350,7 @@ export default function CfbBowlConfidenceMatrix() {
                                                 }}
                                             >
                                                 <div style={{ display: "flex", flexDirection: "column", gap: "2px", overflow: "hidden" }}>
-                                                    <div style={{
+                                                    <div className="pickem-matrix-player-name" style={{
                                                         fontWeight: isCurrentUser ? 800 : 700,
                                                         fontSize: 12,
                                                         color: "#0f172a",
@@ -359,7 +360,7 @@ export default function CfbBowlConfidenceMatrix() {
                                                     }}>
                                                         {rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `${rank}.`} {player.user_name} {isCurrentUser && "(You)"}
                                                     </div>
-                                                    <div style={{
+                                                    <div className="pickem-matrix-player-points" style={{
                                                         fontSize: 10,
                                                         fontWeight: 800,
                                                         color: BLUE,

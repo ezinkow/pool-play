@@ -1,0 +1,64 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { act } from "react-dom/test-utils";
+import { MemoryRouter } from "react-router-dom";
+import axios from "axios";
+import useAuth from "../../hooks/useAuth";
+import useTeamColors from "../../hooks/useNCAATeamColors";
+import CfbBowlConfidenceMatrix from "./GroupPicks";
+
+jest.mock("axios", () => ({ get: jest.fn() }));
+jest.mock("../../hooks/useAuth", () => jest.fn());
+jest.mock("../../hooks/useNCAATeamColors", () => jest.fn());
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+it("renders alternating matrix rows without referencing an undefined index", async () => {
+    const matrixRow = {
+        game_id: 1,
+        bowl_game: "Test Bowl",
+        away_team: "Away",
+        home_team: "Home",
+        game_date: "2026-12-01T20:00:00Z",
+        status: "STATUS_FINAL",
+        winner: "Away",
+        user_id: 42,
+        user_name: "Matrix Participant",
+        picked_team: "Away",
+        confidence_points: 2,
+        pick_status: "win",
+    };
+    axios.get.mockImplementation(url => Promise.resolve({
+        data: url.endsWith("/matrix") ? [matrixRow] : [],
+    }));
+    useAuth.mockReturnValue({
+        user: { id: 42, name: "Matrix Participant", is_admin: true },
+        loading: false,
+    });
+    useTeamColors.mockReturnValue({ teamColors: {}, loading: false });
+    localStorage.setItem("token", "test-token");
+
+    const container = document.createElement("div");
+    const root = createRoot(container);
+
+    await act(async () => {
+        root.render(
+            <MemoryRouter>
+                <CfbBowlConfidenceMatrix />
+            </MemoryRouter>
+        );
+        await new Promise(resolve => setTimeout(resolve, 0));
+    });
+
+    expect(container.textContent).toContain("Matrix Participant");
+    expect(container.textContent).toContain("(You)");
+    const matrixRowElement = container.querySelector("tbody tr");
+    const playerCell = matrixRowElement.querySelector("td");
+    expect(matrixRowElement.classList.contains("is-current-user")).toBe(true);
+    expect(playerCell.classList.contains("pickem-matrix-player-cell")).toBe(true);
+    expect(matrixRowElement.style.backgroundColor).toBe("rgb(239, 246, 255)");
+    expect(playerCell.style.backgroundColor).toBe("rgb(219, 234, 254)");
+
+    await act(async () => root.unmount());
+    localStorage.removeItem("token");
+});
