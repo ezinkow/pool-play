@@ -56,6 +56,7 @@ export default function CfbPickemAtsStandings() {
                     accentColor={BLUE}
                     lossColor={RED}
                     showBestBets={false}
+                    showMaxPossible
                 />
             </div>
         </PoolGatekeeper>

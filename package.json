@@ -174,7 +174,7 @@
     "client": "cd client && npm run start",
     "install": "cd client && npm install",
     "build": "cd client && npm run build",
-    "test:server": "node --test test/server/requireApiMutationAuth.test.js test/server/withMysqlAdvisoryLock.test.js test/server/automaticGameReminders.test.js test/server/reminderBroadcastRecipients.test.js",
+    "test:server": "node --test test/server/requireApiMutationAuth.test.js test/server/withMysqlAdvisoryLock.test.js test/server/automaticGameReminders.test.js test/server/reminderBroadcastRecipients.test.js test/utils/calculateBowlMaxPossiblePoints.test.js",
     "test:sync": "node --test test/syncs/cfb_bowl_season_rankings.test.js",
     "migrate:game-keys": "node scripts/migrate_game_keys.js",
     "heroku-postbuild": "npm run build"

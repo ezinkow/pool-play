@@ -71,7 +71,10 @@ export default function CfbBowlConfidenceMatrix() {
         // Build a lookup map for standings points by user_id
         const standingsMap = new Map();
         standingsData.forEach(s => {
-            standingsMap.set(Number(s.user_id), Number(s.total_points) || 0);
+            standingsMap.set(Number(s.user_id), {
+                totalPoints: Number(s.total_points) || 0,
+                maxPossiblePoints: Number(s.max_possible_points) || 0
+            });
         });
 
         matrixData.forEach(row => {
@@ -102,12 +105,13 @@ export default function CfbBowlConfidenceMatrix() {
             }
 
             if (!playersMap[row.user_id]) {
-                const seasonPoints = standingsMap.get(Number(row.user_id)) || 0;
+                const standing = standingsMap.get(Number(row.user_id)) || {};
                 playersMap[row.user_id] = {
                     user_id: row.user_id,
                     user_name: row.user_name,
                     picks: {},
-                    totalPoints: seasonPoints,
+                    totalPoints: standing.totalPoints || 0,
+                    maxPossiblePoints: standing.maxPossiblePoints || 0,
                     bowlPointsEarned: 0
                 };
             }
@@ -306,7 +310,7 @@ export default function CfbBowlConfidenceMatrix() {
                                         boxShadow: "2px 0 5px rgba(0,0,0,0.1)",
                                         verticalAlign: "middle"
                                     }}>
-                                        Participant (Pts / Ovr)
+                                        Participant (Pts / Ovr / Max)
                                     </th>
                                     {gamesList.map((game) => (
                                         <th key={game.game_id} style={{
@@ -367,6 +371,13 @@ export default function CfbBowlConfidenceMatrix() {
                                                         letterSpacing: "-0.2px"
                                                     }}>
                                                         Pts: {player.bowlPointsEarned} | Ovr: {player.totalPoints}
+                                                    </div>
+                                                    <div className="pickem-matrix-player-max-possible" style={{
+                                                        fontSize: 9,
+                                                        fontWeight: 700,
+                                                        color: "#475569"
+                                                    }}>
+                                                        Max possible: {player.maxPossiblePoints} pts
                                                     </div>
                                                 </div>
                                             </td>

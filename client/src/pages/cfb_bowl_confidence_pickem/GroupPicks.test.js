@@ -29,7 +29,9 @@ it("renders alternating matrix rows without referencing an undefined index", asy
         pick_status: "win",
     };
     axios.get.mockImplementation(url => Promise.resolve({
-        data: url.endsWith("/matrix") ? [matrixRow] : [],
+        data: url.endsWith("/matrix")
+            ? [matrixRow]
+            : [{ user_id: 42, total_points: 2, max_possible_points: 5 }],
     }));
     useAuth.mockReturnValue({
         user: { id: 42, name: "Matrix Participant", is_admin: true },
@@ -52,6 +54,7 @@ it("renders alternating matrix rows without referencing an undefined index", asy
 
     expect(container.textContent).toContain("Matrix Participant");
     expect(container.textContent).toContain("(You)");
+    expect(container.textContent).toContain("Max possible: 5 pts");
     const matrixRowElement = container.querySelector("tbody tr");
     const playerCell = matrixRowElement.querySelector("td");
     expect(matrixRowElement.classList.contains("is-current-user")).toBe(true);

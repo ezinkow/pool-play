@@ -15,7 +15,8 @@ export default function PickemStandingsBoard({
   currentUser,
   accentColor,
   lossColor,
-  showBestBets = true
+  showBestBets = true,
+  showMaxPossible = false
 }) {
   return (
     <div className="pickem-standings-board" style={{ "--pickem-accent": accentColor }}>
@@ -50,6 +51,9 @@ export default function PickemStandingsBoard({
                 <th style={{ ...headerCellStyle, textAlign: "center" }}>Best Bets (W-L)</th>
               )}
               <th style={{ ...headerCellStyle, textAlign: "center" }}>Points</th>
+              {showMaxPossible && (
+                <th style={{ ...headerCellStyle, textAlign: "center" }}>Max Possible</th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -103,12 +107,22 @@ export default function PickemStandingsBoard({
                   }}>
                     {entry.total_points || 0} pts
                   </td>
+                  {showMaxPossible && (
+                    <td className="pickem-standings-max-possible" style={{
+                      ...bodyCellStyle,
+                      textAlign: "center",
+                      fontWeight: 800,
+                      color: "#475569"
+                    }}>
+                      {entry.max_possible_points || 0} pts
+                    </td>
+                  )}
                 </tr>
               );
             })}
             {standings.length === 0 && (
               <tr>
-                <td colSpan={showBestBets ? 5 : 4} style={{ padding: 30, textAlign: "center", color: "#64748b" }}>
+                <td colSpan={4 + Number(showBestBets) + Number(showMaxPossible)} style={{ padding: 30, textAlign: "center", color: "#64748b" }}>
                   No entries found in the leaderboard yet.
                 </td>
               </tr>
@@ -151,8 +165,24 @@ export default function PickemStandingsBoard({
                     </span>
                   )}
                 </span>
-                <span className="pickem-standings-points" style={{ fontWeight: 900, color: accentColor, fontSize: 18 }}>
-                  {entry.total_points || 0} pts
+                <span className="pickem-standings-points" style={{
+                  fontWeight: 900,
+                  color: accentColor,
+                  fontSize: 18,
+                  display: showMaxPossible ? "flex" : undefined,
+                  flexDirection: showMaxPossible ? "column" : undefined,
+                  alignItems: showMaxPossible ? "flex-end" : undefined
+                }}>
+                  <span>{entry.total_points || 0} pts</span>
+                  {showMaxPossible && (
+                    <span className="pickem-standings-mobile-max-possible" style={{
+                      fontSize: 10,
+                      color: "#64748b",
+                      fontWeight: 700
+                    }}>
+                      Max: {entry.max_possible_points || 0} pts
+                    </span>
+                  )}
                 </span>
               </div>
               <div style={{

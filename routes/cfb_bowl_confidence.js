@@ -7,6 +7,7 @@ const {
 const requireAuth = require("../middleware/Requireauth");
 const { Op } = require("sequelize");
 const db = require("../models");
+const calculateBowlMaxPossiblePoints = require("../utils/calculateBowlMaxPossiblePoints");
 
 module.exports = function (app) {
 
@@ -444,7 +445,26 @@ module.exports = function (app) {
             `;
 
             const [results] = await db.sequelize.query(query);
-            res.json(results);
+            if (!results.length) {
+                return res.json(results);
+            }
+
+            const [games, picks] = await Promise.all([
+                CfbBowlSeasonGames.findAll({
+                    attributes: ["id", "home_team", "away_team", "game_date", "winner"],
+                    order: [["game_date", "ASC"]]
+                }),
+                CfbBowlPicks.findAll({
+                    attributes: ["user_id", "game_id", "picked_team", "confidence_points"],
+                    where: {
+                        user_id: {
+                            [Op.in]: results.map(result => result.user_id)
+                        }
+                    }
+                })
+            ]);
+
+            res.json(calculateBowlMaxPossiblePoints(results, games, picks));
         } catch (err) {
             console.error("Error fetching bowl standings:", err);
             res.status(500).json({ error: "Failed to fetch standings" });
