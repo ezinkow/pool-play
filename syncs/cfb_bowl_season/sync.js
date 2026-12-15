@@ -241,7 +241,7 @@ async function processBowlMatchup(m) {
 
 async function syncCfbBowlSeasonGames() {
     try {
-        const scoreboardUrl = `https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&limit=500`;
+        const scoreboardUrl = `https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&groups=80&limit=500`;
 
         console.log(`[CFB Bowl Sync] Fetching all post-season bowl games...`);
         const { data } = await axios.get(scoreboardUrl, { timeout: 15000 });
