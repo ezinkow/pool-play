@@ -310,7 +310,7 @@ export default function CfbBowlConfidenceMatrix() {
                                         boxShadow: "2px 0 5px rgba(0,0,0,0.1)",
                                         verticalAlign: "middle"
                                     }}>
-                                        Participant (Pts / Ovr / Max)
+                                        Participant (Pts / Max)
                                     </th>
                                     {gamesList.map((game) => (
                                         <th key={game.game_id} style={{
@@ -370,7 +370,7 @@ export default function CfbBowlConfidenceMatrix() {
                                                         color: BLUE,
                                                         letterSpacing: "-0.2px"
                                                     }}>
-                                                        Pts: {player.bowlPointsEarned} | Ovr: {player.totalPoints}
+                                                        Pts: {player.bowlPointsEarned}
                                                     </div>
                                                     <div className="pickem-matrix-player-max-possible" style={{
                                                         fontSize: 9,
