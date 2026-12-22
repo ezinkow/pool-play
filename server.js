@@ -211,7 +211,7 @@ db.sequelize.sync({ force: false, alter: false }).then(() => {
   // Start background email worker once on startup
   startReminderCron();
 
-  cron.schedule('0,02,05,10,20,30,40,50 * * * *', () => {
+  cron.schedule('0,02,05,10,20,30,35,40,50 * * * *', () => {
     runSync();
   });
 
