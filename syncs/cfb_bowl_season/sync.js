@@ -8,6 +8,17 @@ function normalizeFavoriteSpread(spread) {
     return Number.isFinite(value) ? -Math.abs(value) : null;
 }
 
+function isFinalStatus(status, liveStatus) {
+    const normalizedStatus = String(status || "").trim().toLowerCase();
+    const normalizedLive = String(liveStatus || "").trim().toLowerCase();
+    return (
+        normalizedStatus === "status_final" ||
+        normalizedStatus === "final" ||
+        normalizedStatus === "completed" ||
+        normalizedLive.includes("final")
+    );
+}
+
 /**
  * Fetch postseason team rankings from ESPN's site API.
  */
@@ -139,26 +150,38 @@ async function extractBowlMatchups(data) {
         if (existingGame) {
             const kickoffTime = existingGame.game_date ? new Date(existingGame.game_date).getTime() : new Date(gameDate).getTime();
             const now = Date.now();
-            const hoursUntilKickoff = (kickoffTime - now) / (1000 * 60 * 60);
+            const hasKickedOff = now >= kickoffTime;
 
-            const isAlreadyFinal = existingGame.status === "STATUS_FINAL" || existingGame.status === "Final" || existingGame.status === "completed";
+            const isAlreadyFinal = isFinalStatus(existingGame.status, existingGame.live_status);
+            const isLiveOrStarted = hasKickedOff || (statusType !== "STATUS_SCHEDULED" && statusType !== "PRE");
 
-            if ((hoursUntilKickoff <= 48 && !isAlreadyFinal) || isAlreadyFinal) {
+            if (isLiveOrStarted || isAlreadyFinal) {
+                // Lock lines once the game has kicked off, is live, or is final
                 const existingSpread = normalizeFavoriteSpread(existingGame.spread);
                 lockedSpread = existingSpread ?? finalSpread;
                 lockedFavorite = existingSpread !== null
                     ? (existingGame.favorite || favoriteTeamSchool)
                     : favoriteTeamSchool;
                 lockedFavoriteId = existingSpread !== null
-                    ? (existingGame.favorite_id || favoriteTeamId)
+                    ? (existingGame.favorite_id ?? favoriteTeamId)
                     : favoriteTeamId;
-                lockedOverUnder = existingGame.over_under !== null ? existingGame.over_under : overUnder;
+                lockedOverUnder = (existingGame.over_under !== null && existingGame.over_under > 0)
+                    ? existingGame.over_under
+                    : overUnder;
                 lockedSpreadOdds = existingGame.spread_odds !== null ? existingGame.spread_odds : homeSpreadOdds;
-            } else if (finalSpread === null) {
-                lockedSpread = normalizeFavoriteSpread(existingGame.spread);
-                if (lockedSpread !== null) {
-                    lockedFavorite = existingGame.favorite || favoriteTeamSchool;
-                    lockedFavoriteId = existingGame.favorite_id || favoriteTeamId;
+            } else {
+                // Pre-game: keep refreshing lines from ESPN; only fall back if ESPN drops a line to null/0
+                if (finalSpread === null) {
+                    lockedSpread = normalizeFavoriteSpread(existingGame.spread);
+                    if (lockedSpread !== null) {
+                        lockedFavorite = existingGame.favorite || favoriteTeamSchool;
+                        lockedFavoriteId = existingGame.favorite_id ?? favoriteTeamId;
+                    }
+                }
+                if (!overUnder || overUnder <= 0) {
+                    lockedOverUnder = (existingGame.over_under !== null && existingGame.over_under > 0)
+                        ? existingGame.over_under
+                        : overUnder;
                 }
             }
         }

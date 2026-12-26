@@ -382,7 +382,17 @@ module.exports = function (app) {
                 };
             });
 
+            const nowMs = Date.now();
             const mappedResults = results.map(row => {
+                const kickoffMs = row.game_date ? new Date(row.game_date).getTime() : null;
+                const statusUpper = String(row.status || "").toUpperCase();
+                const isStartedByStatus =
+                    statusUpper !== "" &&
+                    statusUpper !== "STATUS_SCHEDULED" &&
+                    statusUpper !== "STATUS_PRE" &&
+                    statusUpper !== "PRE";
+                const isLocked = isStartedByStatus || (kickoffMs !== null && nowMs >= kickoffMs);
+
                 let pickStatus = (row.pick_status || row.status || "").toLowerCase();
                 const winner = row.winner;
                 const pickedTeam = row.picked_team;
@@ -410,6 +420,7 @@ module.exports = function (app) {
                     away_color: awayTeamMeta.primaryColor || row.away_color,
                     away_secondary_color: awayTeamMeta.secondaryColor || row.away_secondary_color,
                     away_logo: awayTeamMeta.logo || row.away_logo,
+                    is_locked: isLocked,
                     pick_status: pickStatus
                 };
             });
