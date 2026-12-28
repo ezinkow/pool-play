@@ -84,6 +84,25 @@ export default function CfbPickemAtsMatrix() {
         return () => clearInterval(interval);
     }, [user, currentWeek, token]);
 
+    const isGameLockedOrStarted = (game) => {
+        if (!game || !game.game_date) return false;
+        const kickoffMs = new Date(game.game_date).getTime();
+        if (Number.isNaN(kickoffMs)) return false;
+
+        const rawStatus = (game.status || "").toUpperCase();
+        const isLive =
+            rawStatus.includes("HALF") ||
+            rawStatus.includes("PROGRESS") ||
+            rawStatus.includes("LIVE") ||
+            rawStatus.includes("STATUS_END_PERIOD") ||
+            rawStatus.includes("IN_PROGRESS");
+        const isFinal =
+            rawStatus.includes("FINAL") ||
+            rawStatus.includes("COMPLETED");
+
+        return isLive || isFinal || Date.now() >= kickoffMs;
+    };
+
     // ✨ Reveal check logic for individual cells (reveals if game is live/final or past kickoff, plus user's own picks)
     const canRevealPick = (game) => {
         if (!game || !game.game_date) return false;
@@ -187,12 +206,7 @@ export default function CfbPickemAtsMatrix() {
 
         // ✨ Filter games to ONLY include live or completed games, then sort newest first (descending by game date)
         const gamesArr = Array.from(gamesMap.values())
-            .filter(game => {
-                const rawStatus = (game.status || "").toUpperCase();
-                const isLive = rawStatus.includes("HALF") || rawStatus.includes("PROGRESS") || rawStatus.includes("LIVE") || rawStatus.includes("IN_PROGRESS");
-                const isFinal = rawStatus.includes("FINAL") || rawStatus.includes("COMPLETED");
-                return isLive || isFinal;
-            })
+            .filter(game => isGameLockedOrStarted(game))
             .sort((a, b) => {
                 const dateA = a.game_date ? new Date(a.game_date).getTime() : 0;
                 const dateB = b.game_date ? new Date(b.game_date).getTime() : 0;
