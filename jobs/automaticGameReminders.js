@@ -6,6 +6,40 @@ const REMINDER_LEAD_MINUTES = 30;
 const NFL_EARLY_GAME_CUTOFF_HOUR = 10;
 const NFL_REGULAR_KICKOFF_HOUR = 11;
 
+const SEASON_LABELS = {
+    // cfb_bowls: "CFB Bowls",
+    cfb_bowls: "cfb_bowls",
+    cfb_regular_season: "CFB Regular Season",
+    mlb_playoffs: "MLB Playoffs",
+    mlb_regular_season: "MLB Regular Season",
+    nba_playoffs: "NBA Playoffs",
+    nba_regular_season: "NBA Regular Season",
+    ncaab_champweek: "NCAAB Champ Week",
+    ncaab_regular_season: "NCAAB Regular Season",
+    ncaab_tourney: "NCAAB Tournament",
+    nfl_playoffs: "NFL Playoffs",
+    nfl_regular_season: "NFL Regular Season",
+    olympics: "Olympics",
+    super_bowl: "Super Bowl",
+    worldcup: "World Cup",
+};
+
+function getSeasonLabel(season) {
+    const key = String(season || "").trim().toLowerCase();
+    if (SEASON_LABELS[key]) return SEASON_LABELS[key];
+
+    // Fallback for any future season key added to pool_settings
+    return key
+        .split("_")
+        .filter(Boolean)
+        .map(part =>
+            ["cfb", "mlb", "nba", "ncaab", "nfl"].includes(part)
+                ? part.toUpperCase()
+                : part.charAt(0).toUpperCase() + part.slice(1)
+        )
+        .join(" ");
+}
+
 function getTableName(model) {
     const tableName = model.getTableName();
     return typeof tableName === "string" ? tableName : tableName.tableName;
@@ -316,8 +350,9 @@ async function scheduleDueAutomaticReminders(db, now = new Date()) {
 
         const recipients = await getActivePoolMemberships(db, seasonGroup.settings);
         for (const slot of dueSlots) {
+            const seasonLabel = getSeasonLabel(season);
             const slotLabel = slot.kind === "first-game" ? "first game" : "NFL regular kickoff";
-            const subject = `Pool Play reminder ${season} ${slot.day} ${slotLabel}`;
+            const subject = `Pool Play reminder - ${seasonLabel} (${slot.day}, ${slotLabel})`;
             const sendAt = slot.reminderAt > now ? slot.reminderAt : now;
 
             for (const user of recipients) {
@@ -346,6 +381,7 @@ module.exports = {
     getActivePoolMemberships,
     getDailyReminderSlots,
     getLeagueLabel,
+    getSeasonLabel,
     getPicksPageUrl,
     resolveEntriesModel,
     resolveGamesModel,

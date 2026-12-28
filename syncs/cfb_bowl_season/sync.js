@@ -15,6 +15,12 @@ function normalizeFavoriteSpread(spread) {
     return Number.isFinite(value) ? -Math.abs(value) : null;
 }
 
+function parseScore(value, fallback = null) {
+    if (value === null || value === undefined || value === "") return fallback;
+    const parsed = parseInt(value, 10);
+    return Number.isNaN(parsed) ? fallback : parsed;
+}
+
 function isFinalStatus(status, liveStatus) {
     const normalizedStatus = String(status || "").trim().toLowerCase();
     const normalizedLive = String(liveStatus || "").trim().toLowerCase();
@@ -153,7 +159,6 @@ async function extractBowlMatchups(data) {
 
         let lockedSpread = finalSpread;
         let lockedFavorite = favoriteTeamSchool;
-        let lockedFavoriteId = favoriteTeamId;
         let lockedOverUnder = overUnder;
         let lockedSpreadOdds = homeSpreadOdds;
 
@@ -172,9 +177,6 @@ async function extractBowlMatchups(data) {
                 lockedFavorite = existingSpread !== null
                     ? (existingGame.favorite || favoriteTeamSchool)
                     : favoriteTeamSchool;
-                lockedFavoriteId = existingSpread !== null
-                    ? (existingGame.favorite_id ?? favoriteTeamId)
-                    : favoriteTeamId;
                 lockedOverUnder = (existingGame.over_under !== null && existingGame.over_under > 0)
                     ? existingGame.over_under
                     : overUnder;
@@ -185,7 +187,6 @@ async function extractBowlMatchups(data) {
                     lockedSpread = normalizeFavoriteSpread(existingGame.spread);
                     if (lockedSpread !== null) {
                         lockedFavorite = existingGame.favorite || favoriteTeamSchool;
-                        lockedFavoriteId = existingGame.favorite_id ?? favoriteTeamId;
                     }
                 }
                 if (!overUnder || overUnder <= 0) {
@@ -237,10 +238,6 @@ async function extractBowlMatchups(data) {
             live_status: liveStatus,
             ...calculatedOutcomes
         };
-
-        if (existingGame && Object.prototype.hasOwnProperty.call(existingGame.dataValues || existingGame, "favorite_id")) {
-            matchupRecord.favorite_id = lockedFavoriteId;
-        }
 
         matchups.push(matchupRecord);
     }

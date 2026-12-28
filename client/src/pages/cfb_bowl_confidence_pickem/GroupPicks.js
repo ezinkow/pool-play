@@ -55,7 +55,7 @@ export default function CfbBowlConfidenceMatrix() {
         return () => clearInterval(interval);
     }, [user, token]);
 
-    // ✨ Reveal check logic for individual cells (reveals if game is live/final or past kickoff, plus user's own picks)
+    // Reveal check logic for individual cells (reveals if game is live/final or past kickoff, plus user's own picks)
     const canRevealPick = (game) => {
         if (!game || !game.game_date) return false;
         const rawStatus = (game.status || "").toUpperCase();
@@ -142,13 +142,12 @@ export default function CfbBowlConfidenceMatrix() {
             }
         });
 
-        // ✨ Filter games to ONLY include live or completed games, then sort newest first (descending)
+        // Filter games to include locked (past kickoff), live, or completed games, then sort newest first
         const gamesArr = Array.from(gamesMap.values())
             .filter(game => {
                 const rawStatus = (game.status || "").toUpperCase();
-                const isLive = rawStatus.includes("HALF") || rawStatus.includes("PROGRESS") || rawStatus.includes("LIVE") || rawStatus.includes("IN_PROGRESS");
                 const isFinal = rawStatus.includes("FINAL") || rawStatus.includes("COMPLETED") || (game.live_status && game.live_status.toLowerCase() === "final");
-                return isLive || isFinal;
+                return canRevealPick(game) || isFinal;
             })
             .sort((a, b) => {
                 const dateA = a.game_date ? new Date(a.game_date).getTime() : 0;
@@ -189,6 +188,7 @@ export default function CfbBowlConfidenceMatrix() {
         const rawStatus = (game.status || "").toUpperCase();
         const isFinal = rawStatus === "STATUS_FINAL" || rawStatus === "FINAL" || rawStatus === "COMPLETED" || (game.live_status && game.live_status.toLowerCase() === "final");
         const isLive = !isFinal && (rawStatus === "STATUS_IN_PROGRESS" || rawStatus === "IN_PROGRESS" || rawStatus === "HALFTIME" || rawStatus === "STATUS_HALFTIME" || rawStatus === "LIVE" || rawStatus.includes("HALF") || rawStatus.includes("PROGRESS") || (game.live_status && game.live_status !== "Final" && !game.live_status.includes("AM") && !game.live_status.includes("PM")));
+        const isLocked = !isFinal && !isLive && Boolean(game.game_date) && new Date() >= new Date(game.game_date);
         const hasScores = game.home_score !== null && game.home_score !== undefined && game.away_score !== null && game.away_score !== undefined;
 
         const awayTeamMeta = teamColors[game.away_team] || {};
@@ -249,6 +249,8 @@ export default function CfbBowlConfidenceMatrix() {
                             <LivePulseIndicator />
                             <span style={{ backgroundColor: RED, color: "white", padding: "1px 6px", borderRadius: 3 }}>{liveStatusText}</span>
                         </>
+                    ) : isLocked ? (
+                        <span style={{ backgroundColor: GOLD, color: "#0f172a", padding: "1px 6px", borderRadius: 3 }}>LOCKED</span>
                     ) : (
                         <span style={{ color: "#cbd5e1" }}>
                             {game.game_date ? new Date(game.game_date).toLocaleDateString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : "TBD"}
@@ -277,7 +279,7 @@ export default function CfbBowlConfidenceMatrix() {
 
                 <div style={{ textAlign: "center", marginBottom: 16, padding: "0 8px" }}>
                     <h2 style={{ color: BLUE, fontSize: "20px", margin: 0 }}>🏆 Bowl Confidence Group Matrix</h2>
-                    <p style={{ color: "#64748b", marginTop: 4, fontSize: "12px" }}>Showing live & completed games (newest first).</p>
+                    <p style={{ color: "#64748b", marginTop: 4, fontSize: "12px" }}>Showing locked, live & completed games (newest first).</p>
                 </div>
 
                 <div className="matrix-container pickem-matrix-container" style={{
@@ -292,7 +294,7 @@ export default function CfbBowlConfidenceMatrix() {
                     {loading ? (
                         <div style={{ padding: 30, textAlign: "center", color: "#666" }}>Loading bowl matrix data...</div>
                     ) : gamesList.length === 0 || sortedPlayers.length === 0 ? (
-                        <div style={{ padding: 30, textAlign: "center", color: "#666" }}>No live or completed bowl games found.</div>
+                        <div style={{ padding: 30, textAlign: "center", color: "#666" }}>No locked, live, or completed bowl games found.</div>
                     ) : (
                         <table style={{ width: "max-content", minWidth: "100%", borderCollapse: "separate", borderSpacing: 0, whiteSpace: "nowrap", tableLayout: "fixed" }}>
                             <thead>
