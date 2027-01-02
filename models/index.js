@@ -14,7 +14,8 @@ let sequelize;
 if (process.env.JAWSDB_URL) {
     sequelize = new Sequelize(process.env.JAWSDB_URL, {
         logging: false,
-        dialect: 'mysql'
+        dialect: 'mysql',
+        dialectOptions: config.dialectOptions
     });
 } else {
     sequelize = new Sequelize(config.database, config.username, config.password, {
