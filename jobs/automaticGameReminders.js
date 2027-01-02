@@ -8,7 +8,7 @@ const NFL_REGULAR_KICKOFF_HOUR = 11;
 
 const SEASON_LABELS = {
     // cfb_bowls: "CFB Bowls",
-    cfb_bowls: "cfb_bowls",
+    cfb_bowls: "CFB Bowl Season",
     cfb_regular_season: "CFB Regular Season",
     mlb_playoffs: "MLB Playoffs",
     mlb_regular_season: "MLB Regular Season",

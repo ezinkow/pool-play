@@ -15,6 +15,7 @@ export default function CfbBowlConfidenceMatrix() {
     const [matrixData, setMatrixData] = useState([]);
     const [standingsData, setStandingsData] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [maxPossibleSort, setMaxPossibleSort] = useState(null);
 
     const token = localStorage.getItem("token");
     const { teamColors, loading: colorsLoading } = useTeamColors(token);
@@ -163,6 +164,16 @@ export default function CfbBowlConfidenceMatrix() {
         };
     }, [matrixData, standingsData, teamColors]);
 
+    const displayedPlayers = React.useMemo(() => {
+        if (!maxPossibleSort) return sortedPlayers;
+
+        return [...sortedPlayers].sort((a, b) => {
+            const maxPointsDifference = a.maxPossiblePoints - b.maxPossiblePoints;
+            return (maxPossibleSort === "desc" ? -maxPointsDifference : maxPointsDifference)
+                || a.rank - b.rank;
+        });
+    }, [maxPossibleSort, sortedPlayers]);
+
     const getCellStyle = (game, pickObj) => {
         if (!pickObj || !pickObj.picked_team) return { backgroundColor: "transparent" };
 
@@ -217,7 +228,22 @@ export default function CfbBowlConfidenceMatrix() {
 
         return (
             <div style={{ textAlign: "center", width: "100%", overflow: "visible" }}>
-                <div style={{ fontSize: "10px", fontWeight: 800, color: "#f8fafc", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginBottom: 2 }}>
+                <div
+                    title={game.bowl_game}
+                    style={{
+                        display: "-webkit-box",
+                        WebkitBoxOrient: "vertical",
+                        WebkitLineClamp: 2,
+                        overflow: "hidden",
+                        overflowWrap: "anywhere",
+                        fontSize: "10px",
+                        fontWeight: 800,
+                        lineHeight: 1.1,
+                        color: "#f8fafc",
+                        whiteSpace: "normal",
+                        marginBottom: 2
+                    }}
+                >
                     {game.bowl_game}
                 </div>
 
@@ -296,7 +322,11 @@ export default function CfbBowlConfidenceMatrix() {
                     ) : gamesList.length === 0 || sortedPlayers.length === 0 ? (
                         <div style={{ padding: 30, textAlign: "center", color: "#666" }}>No locked, live, or completed bowl games found.</div>
                     ) : (
-                        <table style={{ width: "max-content", minWidth: "100%", borderCollapse: "separate", borderSpacing: 0, whiteSpace: "nowrap", tableLayout: "fixed" }}>
+                        <table style={{ width: "max-content", borderCollapse: "separate", borderSpacing: 0, whiteSpace: "nowrap", tableLayout: "fixed" }}>
+                            <colgroup>
+                                <col style={{ width: "185px" }} />
+                                {gamesList.map(game => <col key={game.game_id} style={{ width: "100px" }} />)}
+                            </colgroup>
                             <thead>
                                 <tr style={{ backgroundColor: BLUE, color: "white" }}>
                                     <th style={{
@@ -312,18 +342,41 @@ export default function CfbBowlConfidenceMatrix() {
                                         boxShadow: "2px 0 5px rgba(0,0,0,0.1)",
                                         verticalAlign: "middle"
                                     }}>
-                                        Participant (Pts / Max)
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                                            <span>Participant (Pts / Max)</span>
+                                            <button
+                                                type="button"
+                                                className={`pickem-matrix-sort-button${maxPossibleSort ? " is-selected" : ""}`}
+                                                aria-label={`Sort by maximum possible points ${maxPossibleSort === "desc" ? "ascending" : "descending"}`}
+                                                aria-pressed={maxPossibleSort !== null}
+                                                onClick={() => setMaxPossibleSort(current => current === "desc" ? "asc" : "desc")}
+                                                style={{
+                                                    alignSelf: "flex-start",
+                                                    minHeight: 22,
+                                                    padding: "2px 6px",
+                                                    borderRadius: 3,
+                                                    border: `1px solid ${GOLD}`,
+                                                    backgroundColor: maxPossibleSort ? "#0f172a" : BLUE,
+                                                    color: "#fff",
+                                                    cursor: "pointer",
+                                                    fontWeight: 700,
+                                                    fontSize: 10,
+                                                }}
+                                            >
+                                                Max pts {maxPossibleSort === "asc" ? "↑" : "↓"}
+                                            </button>
+                                        </div>
                                     </th>
                                     {gamesList.map((game) => (
                                         <th key={game.game_id} style={{
-                                            padding: "8px 6px",
+                                            padding: "6px 3px",
                                             textAlign: "center",
                                             fontSize: "11px",
                                             borderLeft: "1px solid rgba(255,255,255,0.15)",
-                                            width: "130px",
-                                            minWidth: "130px",
+                                            width: "100px",
+                                            minWidth: "100px",
                                             backgroundColor: BLUE,
-                                            overflow: "visible"
+                                            overflow: "hidden"
                                         }}>
                                             <GameHeader game={game} />
                                         </th>
@@ -331,7 +384,7 @@ export default function CfbBowlConfidenceMatrix() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {sortedPlayers.map((player, idx) => {
+                                {displayedPlayers.map((player, idx) => {
                                     const rank = player.rank;
                                     const isCurrentUser = Number(player.user_id) === Number(user.id);
 
@@ -406,9 +459,9 @@ export default function CfbBowlConfidenceMatrix() {
                                                         fontWeight: 700,
                                                         borderLeft: "1px solid #e2e8f0",
                                                         borderBottom: "1px solid #f3f4f6",
-                                                        width: "130px",
-                                                        minWidth: "130px",
-                                                        overflow: "visible",
+                                                        width: "100px",
+                                                        minWidth: "100px",
+                                                        overflow: "hidden",
                                                         ...cellStyle
                                                     }}>
                                                         {showPick ? (
